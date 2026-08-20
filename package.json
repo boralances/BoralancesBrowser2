@@ -33,7 +33,9 @@
       "syncDesktopName": true
     },
     "win": {
-      "target": ["nsis"],
+      "target": [
+        "nsis"
+      ],
       "signAndEditExecutable": false
     },
     "nsis": {
@@ -44,9 +46,5 @@
   "devDependencies": {
     "electron": "^38.0.0",
     "electron-builder": "^26.0.12"
-  },
-  "dependencies": {
-    "@ghostery/adblocker-electron": "^2.18.2",
-    "cross-fetch": "^4.1.0"
   }
 }

@@ -1,5 +1,11 @@
 # BoralancesBrowser Electron Görevleri
 
+- [x] WebContents olay dinleyicilerindeki bellek sızıntısını ve tekrarlanan yükleme hatalarını gidermek.
+- [x] Geri/ileri gezinmesini güncel Electron navigationHistory API’sine geçirmek.
+- [x] Sorguları kanal seçtirmeden doğrudan BoralancesSearch sonuç sayfasına yönlendirmek.
+- [x] Sekme başlatma, kapanış, sabitleme ve sürükleme davranışlarını profesyonel hale getirmek.
+- [x] Notlar, koleksiyonlar ve uygulama kontrollerindeki renderer hatalarını güvenli hata sınırlarıyla gidermek.
+- [x] Güncel düzeltmeleri Linux Electron başlatma ve paketleme akışında doğrulamak; Windows’ta kullanıcı tarafından `npm run dev` ile son kontrole hazır olmak.
 - [x] Uygulama kimliğini, görünen adını ve tüm marka metinlerini BoralancesBrowser olarak güncellemek.
 - [x] Varsayılan sorgu yönlendirmesini harici varsayılan motor yerine yerleşik BoralancesSearch yüzeyine geçirmek.
 - [x] Kullanıcı tarafından görülen her butonu gerçek, anlamlı ve tekrar kullanılabilir bir eyleme bağlamak.

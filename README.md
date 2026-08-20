@@ -34,7 +34,7 @@ pnpm package:win
 | Sekmeler | Yeni sekme, kapatma, etkinleştirme ve pencere bağlantılarının yeni sekmede açılması. |
 | Gezinme | Adres çubuğu, arama sorguları, geri/ileri, yenile ve ana sayfa. |
 | Güvenlik sınırı | `contextIsolation`, sandbox ve Node entegrasyonunun devre dışı bırakılması. |
-| Ad-blocker | Ghostery tabanlı EasyList ve izleyici koruması; filtre motoru diskte önbelleğe alınır ve başarısız olursa alan adı tabanlı geri dönüş filtresi devreye girer. |
+| Ad-blocker | Reklam ve izleyici isteklerini tarayıcı oturumu düzeyinde engelleyen yerleşik ağ filtreleri. |
 | BoralancesBrowser kabini | Liquid Glass X arayüzü, komut paleti, not alanı, güncel İstanbul hava kartı, tarih/saat, hızlı başlat ve canlı telemetri. |
 | Audio player | Kullanıcının seçtiği yerel MP3, WAV, M4A, AAC, OGG veya FLAC dosyaları için oynatma, duraklatma, zaman çizgisi ve ses kontrolü. |
 
