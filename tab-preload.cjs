@@ -2,5 +2,5 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("boralancesSearch", {
-  query: (query) => ipcRenderer.invoke("browser:search-web", String(query || "")),
+  query: (query, page = 0) => ipcRenderer.invoke("browser:search-web", String(query || ""), Number(page) || 0),
 });

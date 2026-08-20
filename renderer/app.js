@@ -2,9 +2,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const STORAGE = {
-  note: "boralances-browser-note-v2",
   quick: "boralances-browser-quick-v2",
-  collections: "boralances-browser-collections-v2",
   workspaces: "boralances-browser-workspaces-v2",
 };
 const defaults = [
@@ -12,7 +10,7 @@ const defaults = [
   { label: "Notion", url: "https://www.notion.so", mark: "N", tone: "light" },
   { label: "MDN", url: "https://developer.mozilla.org", mark: "M", tone: "dark" },
 ];
-const state = { activeId: null, tabs: [], blocked: 0, protectionMode: "Başlatılıyor", liquidSpeed: 1, timeZone: "local" };
+const state = { activeId: null, tabs: [], blocked: 0, protectionMode: "Başlatılıyor", liquidSpeed: 1, timeZone: "local", vault: { note: "", collections: [], updatedAt: 0 } };
 const presets = {
   cyber: ["#6df5ff", "109,245,255", "#7672ff", "#e848cf"],
   emerald: ["#79f5c6", "121,245,198", "#55c1a0", "#d1e848"],
@@ -107,7 +105,7 @@ function renderProtection(payload) {
 function openDrawer(id) {
   $$(".drawer").forEach((drawer) => drawer.classList.toggle("show", drawer.id === id));
   $("#commandPalette").classList.remove("show");
-  if (id === "collectionsDrawer") renderCollections();
+  if (id === "collectionsDrawer") void refreshVault().then(renderCollections);
 }
 function toggleDrawer(id) { $(`#${id}`).classList.contains("show") ? closeOverlays() : openDrawer(id); }
 function closeOverlays() { $$(".drawer").forEach((drawer) => drawer.classList.remove("show")); $("#commandPalette").classList.remove("show"); }
@@ -173,45 +171,44 @@ function addWorkspace() {
 }
 
 function renderCollections() {
-  const host = $("#collectionList"); host.replaceChildren(); const items = getStored(STORAGE.collections, []);
+  const host = $("#collectionList"); host.replaceChildren(); const items = state.vault.collections || [];
   if (!items.length) { host.innerHTML = "<small>Henüz kayıtlı sayfa yok.</small>"; return; }
-  items.forEach((item, index) => {
+  items.forEach((item) => {
     const row = document.createElement("div"); row.className = "collection-row";
     const open = document.createElement("button"); open.innerHTML = `<b>${item.title}</b><small>${item.url}</small>`;
     const remove = document.createElement("button"); remove.textContent = "×"; remove.setAttribute("aria-label", "Kaydı sil");
     open.addEventListener("click", () => void invoke("createTab", item.url));
-    remove.addEventListener("click", () => { const next = getStored(STORAGE.collections, []); next.splice(index, 1); setStored(STORAGE.collections, next); renderCollections(); });
+    remove.addEventListener("click", () => void invoke("removeCollection", item.id).then(updateVault));
     row.append(open, remove); host.append(row);
   });
 }
 function saveCurrentCollection() {
   const tab = activeTab();
   if (!tab || isHome(tab.url)) { toast("Kaydedilecek sayfa yok", "Önce bir sayfa veya BoralancesSearch sorgusu aç."); return; }
-  const items = getStored(STORAGE.collections, []);
-  if (items.some((item) => item.url === tab.url)) { toast("Zaten kaydedildi", tab.title); return; }
-  items.unshift({ title: tab.title || "Boralances sayfası", url: tab.url, savedAt: Date.now() });
-  setStored(STORAGE.collections, items.slice(0, 30));
-  renderCollections();
-  openDrawer("collectionsDrawer");
-  toast("Koleksiyona eklendi", tab.title);
+  if (state.vault.collections.some((item) => item.url === tab.url)) { toast("Zaten kaydedildi", tab.title); return; }
+  void invoke("saveCollection", { title: tab.title, url: tab.url }).then((vault) => {
+    updateVault(vault);
+    openDrawer("collectionsDrawer");
+    toast("Koleksiyona eklendi", tab.title);
+  });
 }
 
 function setupNotes() {
   const note = $("#note");
   const status = $("#noteStatus");
-  const writeNote = () => {
-    try {
-      localStorage.setItem(STORAGE.note, note.value);
-      status.textContent = `kaydedildi · ${new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`;
-    } catch {
-      status.textContent = "kaydedilemedi";
-      toast("Not kaydedilemedi", "Tarayıcı yerel depolama iznini kontrol et.");
-    }
+  let saveTimer;
+  const writeNote = async () => {
+    status.textContent = "kaydediliyor";
+    const vault = await invoke("saveNote", note.value);
+    if (!vault) { status.textContent = "kaydedilemedi"; return; }
+    updateVault(vault);
+    status.textContent = `kaydedildi · ${new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`;
   };
-  try { note.value = localStorage.getItem(STORAGE.note) || "• Kaynakları doğrula\n• Sinyal özetini kaydet"; status.textContent = "hazır"; } catch { note.value = ""; status.textContent = "yerel depolama kapalı"; }
-  note.addEventListener("input", writeNote);
+  note.value = state.vault.note || "• Kaynakları doğrula\n• Sinyal özetini kaydet";
+  status.textContent = "hazır";
+  note.addEventListener("input", () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => void writeNote(), 350); });
   $$("[data-insert]").forEach((button) => button.addEventListener("click", () => { note.value += `\n${button.dataset.insert}`; note.dispatchEvent(new Event("input")); note.focus(); }));
-  $("#clearNote").addEventListener("click", () => { if (!window.confirm("Not tamamen temizlensin mi?")) return; note.value = ""; writeNote(); toast("Not temizlendi"); });
+  $("#clearNote").addEventListener("click", () => { if (!window.confirm("Not tamamen temizlensin mi?")) return; note.value = ""; void writeNote(); toast("Not temizlendi"); });
   $("#exportNote").addEventListener("click", () => {
     const blob = new Blob([note.value || ""], { type: "text/plain;charset=utf-8" });
     const href = URL.createObjectURL(blob); const link = document.createElement("a");
@@ -219,7 +216,18 @@ function setupNotes() {
     setTimeout(() => URL.revokeObjectURL(href), 500);
     toast("Not dışa aktarıldı", "Metin dosyası indirme klasörüne kaydedildi.");
   });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") writeNote(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") void writeNote(); });
+}
+
+function updateVault(vault) {
+  if (!vault) return;
+  state.vault = { note: String(vault.note || ""), collections: Array.isArray(vault.collections) ? vault.collections : [], updatedAt: Number(vault.updatedAt || 0) };
+  renderCollections();
+}
+async function refreshVault() {
+  const vault = await invoke("getVault");
+  updateVault(vault);
+  return vault;
 }
 
 function formatDuration(value) { return !Number.isFinite(value) || value < 0 ? "0:00" : `${Math.floor(value / 60)}:${Math.floor(value % 60).toString().padStart(2, "0")}`; }
@@ -282,7 +290,7 @@ function bindUI() {
   $("#refreshProtection").addEventListener("click", () => void invoke("getProtection").then(renderProtection)); $("#refreshWeather").addEventListener("click", () => void loadWeather());
   $("#clockToggle").addEventListener("click", () => { state.timeZone = state.timeZone === "local" ? "utc" : "local"; updateClock(); toast("Saat dilimi değişti", state.timeZone === "utc" ? "UTC görünümü açık." : "Yerel saat görünümü açık."); });
   $$("[data-close]").forEach((button) => button.addEventListener("click", () => $(`#${button.dataset.close}`).classList.remove("show")));
-  $("#saveCurrentCollection").addEventListener("click", saveCurrentCollection); $("#clearCollections").addEventListener("click", () => { if (window.confirm("Tüm kayıtlı sayfalar silinsin mi?")) { setStored(STORAGE.collections, []); renderCollections(); toast("Koleksiyon temizlendi"); } });
+  $("#saveCurrentCollection").addEventListener("click", saveCurrentCollection); $("#clearCollections").addEventListener("click", () => { if (window.confirm("Tüm kayıtlı sayfalar silinsin mi?")) void invoke("clearCollections").then((vault) => { updateVault(vault); toast("Koleksiyon temizlendi"); }); });
   $("#blurRange").addEventListener("input", (event) => { document.documentElement.style.setProperty("--glass-blur", `${event.target.value}px`); $("#blurValue").textContent = `${event.target.value}px`; });
   $("#speedRange").addEventListener("input", (event) => { state.liquidSpeed = Number(event.target.value); $("#speedValue").textContent = `${state.liquidSpeed.toFixed(1)}×`; });
   $$("#presets button").forEach((button) => button.addEventListener("click", () => { const [cyan, rgb, indigo, magenta] = presets[button.dataset.preset]; const root = document.documentElement.style; root.setProperty("--cyan", cyan); root.setProperty("--cyan-rgb", rgb); root.setProperty("--indigo", indigo); root.setProperty("--magenta", magenta); $$("#presets button").forEach((item) => item.classList.toggle("active", item === button)); toast(`${button.textContent.trim()} seçildi`); }));
@@ -293,13 +301,14 @@ function bindUI() {
   window.addEventListener("keydown", (event) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openCommandPalette(); } if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "l") { event.preventDefault(); $("#address").focus(); $("#address").select(); } if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "t") { event.preventDefault(); void invoke("createTab", "boralances://newtab"); } if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "w") { event.preventDefault(); if (state.activeId) void invoke("closeTab", state.activeId); } if (event.key === "Escape") closeOverlays(); });
 }
 
-function init() {
+async function init() {
   if (initialized) return;
   initialized = true;
+  await refreshVault();
   bindUI(); setupNotes(); setupAudio(); renderQuickLinks(); renderWorkspaces(); renderCollections(); updateClock(); void loadWeather(); setupCanvas();
   setInterval(updateClock, 1000); setInterval(() => void loadWeather(), 15 * 60 * 1000);
   unsubscribeState = window.browser?.onState?.(renderTabs) || (() => {}); unsubscribeProtection = window.browser?.onProtection?.(renderProtection) || (() => {});
   void invoke("getState").then(renderTabs); void invoke("getProtection").then(renderProtection);
   window.addEventListener("beforeunload", () => { unsubscribeState(); unsubscribeProtection(); }, { once: true });
 }
-init();
+void init();

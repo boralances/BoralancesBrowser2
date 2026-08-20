@@ -1,5 +1,10 @@
 # BoralancesBrowser Electron Görevleri
 
+- [x] Notlar ve koleksiyonları renderer localStorage yerine ana süreçte kalıcı bir dosya deposuna taşımak.
+- [x] Not/koleksiyon IPC çağrılarının başarılı veya hatalı durumlarını arayüzde göstermek.
+- [x] BoralancesSearch sonuçlarını Google benzeri başlık, URL, açıklama ve sayfalama düzeninde sunmak.
+- [x] Geniş web sonuç sağlayıcısının boş sonuç ve ağ hatası durumlarını güvenilir biçimde işlemek.
+- [x] Windows’a eşdeğer Electron başlatma, kalıcı dosya ve arama köprüsü akışını paketli Linux doğrulamasında denetlemek; Windows için manuel son kontrolü hazırlamak.
 - [x] Windows’ta yok edilmiş WebContents nesnesine erişimi engellemek ve ana süreç çöküşünü gidermek.
 - [x] Notlar için görünür kaydetme durumu, dışa aktarma ve güvenli yeniden yükleme akışını eklemek.
 - [x] Koleksiyonların etkin sayfayı kaydetme, açma ve silme akışını arayüzde doğrulamak.

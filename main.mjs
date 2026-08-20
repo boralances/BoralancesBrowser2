@@ -5,6 +5,7 @@
  */
 import { app, BrowserWindow, WebContentsView, dialog, ipcMain, session, shell } from "electron";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { promises as fs } from "node:fs";
 import path from "node:path";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,6 +27,8 @@ let broadcastTimer;
 const tabs = new Map();
 const closedTabs = [];
 const protection = { blocked: 0, ready: false, mode: "Ağ filtresi ve izleyici koruması", lastDomain: "—" };
+let vault = { version: 1, note: "", collections: [], updatedAt: 0 };
+let vaultReady;
 
 function tabSummary(tab) {
   return { id: tab.id, title: tab.title, url: tab.url, isLoading: tab.isLoading, pinned: tab.pinned };
@@ -89,17 +92,54 @@ function parseRssItems(xml) {
   })).filter((item) => /^https?:\/\//i.test(item.url) && item.title).slice(0, 10);
 }
 
-async function searchTheWeb(query) {
+async function searchTheWeb(query, page = 0) {
   const value = String(query || "").trim().slice(0, 220);
-  if (!value) return [];
-  const endpoint = `https://www.bing.com/search?format=rss&q=${encodeURIComponent(value)}`;
+  const safePage = Math.max(0, Math.min(Number(page) || 0, 20));
+  if (!value) return { items: [], page: safePage, hasMore: false };
+  const endpoint = `https://www.bing.com/search?format=rss&first=${safePage * 10 + 1}&q=${encodeURIComponent(value)}`;
   try {
     const response = await fetch(endpoint, { headers: { "User-Agent": "BoralancesBrowser/0.1" } });
     if (!response.ok) throw new Error(`Search source returned ${response.status}`);
-    return parseRssItems(await response.text());
+    const items = parseRssItems(await response.text());
+    return { items, page: safePage, hasMore: items.length === 10 };
   } catch {
-    return [];
+    return { items: [], page: safePage, hasMore: false };
   }
+}
+
+function vaultPath() { return path.join(app.getPath("userData"), "boralances-vault.json"); }
+function vaultPayload() { return { note: vault.note, collections: vault.collections, updatedAt: vault.updatedAt }; }
+function cleanText(value, length) { return String(value || "").trim().slice(0, length); }
+async function ensureVault() {
+  if (vaultReady) return vaultReady;
+  vaultReady = (async () => {
+    try {
+      const parsed = JSON.parse(await fs.readFile(vaultPath(), "utf8"));
+      vault = {
+        version: 1,
+        note: String(parsed?.note || "").slice(0, 100000),
+        collections: Array.isArray(parsed?.collections) ? parsed.collections.filter((item) => /^https?:\/\//i.test(item?.url)).slice(0, 100) : [],
+        updatedAt: Number(parsed?.updatedAt || 0),
+      };
+    } catch {
+      vault = { version: 1, note: "", collections: [], updatedAt: Date.now() };
+    }
+    return vault;
+  })();
+  return vaultReady;
+}
+async function saveVault() {
+  await ensureVault();
+  vault.updatedAt = Date.now();
+  const target = vaultPath(); const temporary = `${target}.tmp`;
+  await fs.writeFile(temporary, JSON.stringify(vault, null, 2), "utf8");
+  try {
+    await fs.rename(temporary, target);
+  } catch {
+    await fs.writeFile(target, JSON.stringify(vault, null, 2), "utf8");
+    await fs.unlink(temporary).catch(() => undefined);
+  }
+  return vaultPayload();
 }
 
 function isPermittedNavigation(url) {
@@ -317,10 +357,23 @@ function createWindow() {
 }
 
 ipcMain.handle("browser:get-state", () => serializeTabs());
-ipcMain.handle("browser:search-web", (event, query) => {
+ipcMain.handle("browser:search-web", (event, query, page) => {
   if (!event.sender.getURL().startsWith(SEARCH_URL)) return [];
-  return searchTheWeb(query);
+  return searchTheWeb(query, page);
 });
+ipcMain.handle("browser:get-vault", async () => { await ensureVault(); return vaultPayload(); });
+ipcMain.handle("browser:save-note", async (_event, note) => { await ensureVault(); vault.note = String(note || "").slice(0, 100000); return saveVault(); });
+ipcMain.handle("browser:save-collection", async (_event, item) => {
+  await ensureVault();
+  const url = String(item?.url || "");
+  if (!/^https?:\/\//i.test(url)) return vaultPayload();
+  if (vault.collections.some((entry) => entry.url === url)) return vaultPayload();
+  vault.collections.unshift({ id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, title: cleanText(item?.title, 120) || "Boralances sayfası", url, savedAt: Date.now() });
+  vault.collections.splice(100);
+  return saveVault();
+});
+ipcMain.handle("browser:remove-collection", async (_event, id) => { await ensureVault(); vault.collections = vault.collections.filter((item) => item.id !== id); return saveVault(); });
+ipcMain.handle("browser:clear-collections", async () => { await ensureVault(); vault.collections = []; return saveVault(); });
 ipcMain.handle("browser:get-protection", () => ({ ...protection }));
 ipcMain.handle("browser:create-tab", (_event, location) => createTab(location));
 ipcMain.handle("browser:activate-tab", (_event, id) => activateTab(id));
