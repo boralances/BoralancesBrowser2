@@ -1,9 +1,12 @@
 /**
  * BoraSearch desktop main process.
- * Design reminder: the renderer is a dark liquid-glass control cabin; every browsing tab is a real,
+ * Design reminder: the renderer is a dark Liquid Glass X control cabin; every browsing tab is a real,
  * sandboxed Chromium WebContentsView positioned inside that cabin.
  */
-import { app, BrowserWindow, WebContentsView, ipcMain, shell } from "electron";
+import { app, BrowserWindow, WebContentsView, dialog, ipcMain, session, shell } from "electron";
+import { ElectronBlocker, fromElectronDetails } from "@ghostery/adblocker-electron";
+import fetch from "cross-fetch";
+import { promises as fs } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
@@ -11,11 +14,22 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HOME_URL = pathToFileURL(path.join(__dirname, "renderer", "newtab.html")).href;
 const MIN_BROWSER_WIDTH = 360;
 const CABIN = { top: 146, left: 230, right: 254, bottom: 18 };
+const FALLBACK_AD_PATTERNS = [
+  "*://*.doubleclick.net/*",
+  "*://*.googlesyndication.com/*",
+  "*://*.googleadservices.com/*",
+  "*://*.adservice.google.com/*",
+  "*://*.adnxs.com/*",
+  "*://*.taboola.com/*",
+  "*://*.outbrain.com/*",
+];
 
 let windowRef;
 let activeId;
 let tabSequence = 0;
+let protectionFlushTimer;
 const tabs = new Map();
+const protection = { blocked: 0, ready: false, mode: "Başlatılıyor", lastDomain: "—" };
 
 function safeTitle(value) {
   return String(value || "Yeni sekme").trim().slice(0, 80) || "Yeni sekme";
@@ -23,8 +37,7 @@ function safeTitle(value) {
 
 function normalizeLocation(input) {
   const value = String(input || "").trim();
-  if (!value || value === "borasearch://newtab") return HOME_URL;
-  if (value === HOME_URL) return HOME_URL;
+  if (!value || value === "borasearch://newtab" || value === HOME_URL) return HOME_URL;
   if (/^https?:\/\//i.test(value)) return value;
   if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/i.test(value)) return `http://${value}`;
   if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(value)) return `https://${value}`;
@@ -48,9 +61,74 @@ function serializeTabs() {
   };
 }
 
+function serializeProtection() {
+  return { ...protection };
+}
+
 function sendState() {
   if (!windowRef || windowRef.isDestroyed()) return;
   windowRef.webContents.send("browser:state", serializeTabs());
+}
+
+function sendProtection() {
+  if (!windowRef || windowRef.isDestroyed()) return;
+  windowRef.webContents.send("browser:protection", serializeProtection());
+}
+
+function recordBlockedRequest(url) {
+  protection.blocked += 1;
+  try {
+    protection.lastDomain = new URL(url).hostname;
+  } catch {
+    protection.lastDomain = "bilinmeyen kaynak";
+  }
+  if (protectionFlushTimer) return;
+  protectionFlushTimer = setTimeout(() => {
+    protectionFlushTimer = undefined;
+    sendProtection();
+  }, 220);
+}
+
+function enableFallbackBlocker() {
+  protection.mode = "Temel alan adı koruması";
+  protection.ready = true;
+  session.defaultSession.webRequest.onBeforeRequest({ urls: FALLBACK_AD_PATTERNS }, (details, callback) => {
+    recordBlockedRequest(details.url);
+    callback({ cancel: true });
+  });
+  sendProtection();
+}
+
+async function setupAdBlocker() {
+  const cachePath = path.join(app.getPath("userData"), "borasearch-adblock-engine.bin");
+  try {
+    const blocker = await ElectronBlocker.fromPrebuiltAdsAndTracking(fetch, {
+      path: cachePath,
+      read: fs.readFile,
+      write: fs.writeFile,
+    });
+    const originalOnBeforeRequest = blocker.onBeforeRequest.bind(blocker);
+    blocker.onBeforeRequest = (details, callback) => {
+      try {
+        const request = fromElectronDetails(details);
+        if (!request.isMainFrame()) {
+          if (blocker.config.guessRequestTypeFromUrl === true && request.type === "other") request.guessTypeOfRequest();
+          const { match, redirect } = blocker.match(request);
+          if (match || redirect) recordBlockedRequest(details.url);
+        }
+      } catch {
+        // A telemetry error should never interrupt browsing or the blocker itself.
+      }
+      originalOnBeforeRequest(details, callback);
+    };
+    blocker.enableBlockingInSession(session.defaultSession);
+    protection.ready = true;
+    protection.mode = "EasyList + izleyici koruması";
+    sendProtection();
+  } catch (error) {
+    console.warn("BoraSearch ad blocker could not load prebuilt lists; basic domain fallback enabled.", error?.message);
+    enableFallbackBlocker();
+  }
 }
 
 function layoutActiveTab() {
@@ -95,48 +173,29 @@ function createTab(location = HOME_URL, options = {}) {
   const tab = { id, view, title: options.title || "BoraSearch", url: location, isLoading: true };
   tabs.set(id, tab);
   windowRef.contentView.addChildView(view);
-
   view.webContents.setWindowOpenHandler(({ url }) => {
     if (isPermittedNavigation(url)) createTab(url, { title: "Yeni sekme" });
     else shell.openExternal(url).catch(() => undefined);
     return { action: "deny" };
   });
-
   view.webContents.on("will-navigate", (event, url) => {
     if (!isPermittedNavigation(url)) {
       event.preventDefault();
       shell.openExternal(url).catch(() => undefined);
     }
   });
-  view.webContents.on("page-title-updated", (_event, title) => {
-    tab.title = safeTitle(title);
-    sendState();
-  });
-  view.webContents.on("did-start-loading", () => {
-    tab.isLoading = true;
-    sendState();
-  });
-  view.webContents.on("did-stop-loading", () => {
-    tab.isLoading = false;
-    tab.url = view.webContents.getURL();
-    sendState();
-  });
-  view.webContents.on("did-navigate", (_event, url) => {
-    tab.url = url;
-    sendState();
-  });
-  view.webContents.on("did-navigate-in-page", (_event, url) => {
-    tab.url = url;
-    sendState();
-  });
-  view.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL) => {
+  view.webContents.on("page-title-updated", (_event, title) => { tab.title = safeTitle(title); sendState(); });
+  view.webContents.on("did-start-loading", () => { tab.isLoading = true; sendState(); });
+  view.webContents.on("did-stop-loading", () => { tab.isLoading = false; tab.url = view.webContents.getURL(); sendState(); });
+  view.webContents.on("did-navigate", (_event, url) => { tab.url = url; sendState(); });
+  view.webContents.on("did-navigate-in-page", (_event, url) => { tab.url = url; sendState(); });
+  view.webContents.on("did-fail-load", (_event, errorCode, _errorDescription, validatedURL) => {
     if (errorCode === -3) return;
     tab.title = "Yükleme hatası";
     tab.url = validatedURL || tab.url;
     tab.isLoading = false;
     sendState();
   });
-
   view.webContents.loadURL(normalizeLocation(location)).catch(() => undefined);
   activateTab(id);
   return id;
@@ -187,6 +246,7 @@ function createWindow() {
 }
 
 ipcMain.handle("browser:get-state", () => serializeTabs());
+ipcMain.handle("browser:get-protection", () => serializeProtection());
 ipcMain.handle("browser:create-tab", (_event, location) => createTab(normalizeLocation(location)));
 ipcMain.handle("browser:activate-tab", (_event, id) => activateTab(id));
 ipcMain.handle("browser:close-tab", (_event, id) => closeTab(id));
@@ -197,15 +257,20 @@ ipcMain.handle("browser:forward", () => withActiveTab((webContents) => webConten
 ipcMain.handle("browser:reload", () => withActiveTab((webContents) => webContents.reload()));
 ipcMain.handle("browser:stop", () => withActiveTab((webContents) => webContents.stop()));
 ipcMain.handle("browser:open-external", (_event, url) => shell.openExternal(String(url)));
+ipcMain.handle("browser:pick-audio", async () => {
+  const result = await dialog.showOpenDialog(windowRef, {
+    title: "Ses dosyası seç",
+    properties: ["openFile"],
+    filters: [{ name: "Ses dosyaları", extensions: ["mp3", "m4a", "aac", "ogg", "wav", "flac"] }],
+  });
+  return result.canceled || !result.filePaths[0] ? null : pathToFileURL(result.filePaths[0]).href;
+});
 
 app.whenReady().then(() => {
   app.setName("BoraSearch");
   createWindow();
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+  setupAdBlocker();
+  app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});
+app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });

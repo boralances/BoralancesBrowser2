@@ -19,6 +19,14 @@ pnpm package:linux
 
 > Paketleme çıktısı `dist/` klasörüne yazılır. Linux dağıtımında AppImage çalıştırma izni gerekebilir: `chmod +x dist/*.AppImage`.
 
+Windows için NSIS `.exe` kurucusu üretmek üzere aşağıdaki komutu kullanın.
+
+```bash
+pnpm package:win
+```
+
+> Windows üzerinde geliştirme çalıştırması için `npm install` sonrasında `npm run dev` yeterlidir. Paket üretimi, Windows makinede veya Windows paketleme önkoşulları kurulmuş bir CI ortamında yapılmalıdır.
+
 ## Dahil edilen işlevler
 
 | Alan | Davranış |
@@ -26,7 +34,9 @@ pnpm package:linux
 | Sekmeler | Yeni sekme, kapatma, etkinleştirme ve pencere bağlantılarının yeni sekmede açılması. |
 | Gezinme | Adres çubuğu, arama sorguları, geri/ileri, yenile ve ana sayfa. |
 | Güvenlik sınırı | `contextIsolation`, sandbox ve Node entegrasyonunun devre dışı bırakılması. |
-| BoraSearch kabini | Komut paleti, not alanı, hızlı başlat, canlı telemetri ve tema kontrolleri. |
+| Ad-blocker | Ghostery tabanlı EasyList ve izleyici koruması; filtre motoru diskte önbelleğe alınır ve başarısız olursa alan adı tabanlı geri dönüş filtresi devreye girer. |
+| BoraSearch kabini | Liquid Glass X arayüzü, komut paleti, not alanı, güncel İstanbul hava kartı, tarih/saat, hızlı başlat ve canlı telemetri. |
+| Audio player | Kullanıcının seçtiği yerel MP3, WAV, M4A, AAC, OGG veya FLAC dosyaları için oynatma, duraklatma, zaman çizgisi ve ses kontrolü. |
 
 ## Kısayollar
 

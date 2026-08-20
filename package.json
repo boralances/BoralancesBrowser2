@@ -9,26 +9,44 @@
     "dev": "electron .",
     "start": "electron .",
     "package:linux": "electron-builder --linux AppImage --x64",
-    "package:dir": "electron-builder --linux dir --x64"
+    "package:dir": "electron-builder --linux dir --x64",
+    "package:win": "electron-builder --win nsis --x64"
   },
   "build": {
     "appId": "com.boralances.borasearch",
     "productName": "BoraSearch",
     "executableName": "BoraSearch",
+    "icon": "assets/borasearch-logo.png",
     "asar": true,
     "files": [
       "main.mjs",
       "preload.mjs",
       "renderer/**/*",
+      "assets/**/*",
       "package.json"
     ],
     "linux": {
-      "target": ["AppImage"],
-      "category": "Network"
+      "target": [
+        "AppImage"
+      ],
+      "category": "Network",
+      "syncDesktopName": true
+    },
+    "win": {
+      "target": ["nsis"],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
     }
   },
   "devDependencies": {
     "electron": "^38.0.0",
     "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.18.2",
+    "cross-fetch": "^4.1.0"
   }
 }

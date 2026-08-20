@@ -13,9 +13,16 @@ contextBridge.exposeInMainWorld("browser", {
   reload: () => ipcRenderer.invoke("browser:reload"),
   stop: () => ipcRenderer.invoke("browser:stop"),
   openExternal: (url) => ipcRenderer.invoke("browser:open-external", url),
+  getProtection: () => ipcRenderer.invoke("browser:get-protection"),
+  pickAudio: () => ipcRenderer.invoke("browser:pick-audio"),
   onState: (listener) => {
     const callback = (_event, state) => listener(state);
     ipcRenderer.on("browser:state", callback);
     return () => ipcRenderer.removeListener("browser:state", callback);
+  },
+  onProtection: (listener) => {
+    const callback = (_event, state) => listener(state);
+    ipcRenderer.on("browser:protection", callback);
+    return () => ipcRenderer.removeListener("browser:protection", callback);
   },
 });

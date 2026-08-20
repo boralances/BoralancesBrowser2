@@ -17,7 +17,7 @@
       <div class="tab-strip">
         <div class="brand-lockup" title="BoraSearch">
           <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 24 15 6l10 7-7 13-4.1-7.2L7 24Z" fill="url(#a)" stroke="#D7FEFF" stroke-width="1.2"/><path d="m14 19 4-4" stroke="#0B1D32" stroke-width="1.5" stroke-linecap="round"/><defs><linearGradient id="a" x1="8" y1="5" x2="24" y2="27"><stop stop-color="#E9FEFF"/><stop offset=".5" stop-color="#6DF5FF"/><stop offset="1" stop-color="#756DFF"/></linearGradient></defs></svg></span>
-          <span><b>Bora</b><em>Search</em></span>
+          <span><b>Bora</b><em>Search</em></span><span class="brand-x">LIQUID X</span>
         </div>
         <div class="tabs" id="tabs" role="tablist" aria-label="Açık tarayıcı sekmeleri"></div>
         <button class="icon-button new-tab" id="newTab" title="Yeni sekme" aria-label="Yeni sekme">+</button>
@@ -61,8 +61,10 @@
 
     <aside class="right-rail">
       <section class="widget clock-widget"><div class="widget-head"><span>◷ YEREL ZAMAN</span><button>•••</button></div><b id="clock">00:00:00</b><small id="date">—</small><i class="clock-ring"></i></section>
-      <section class="widget shield-widget"><div class="widget-head"><span>♢ BORASHIELD</span><button id="shieldSettings">•••</button></div><b>Korumalı gezinme</b><small><strong id="blocked">1.842</strong> sinyal kesildi</small><div class="shield-shape"></div></section>
+      <section class="widget weather-widget"><div class="widget-head"><span>☼ HAVA AKIŞI</span><button id="refreshWeather" aria-label="Havayı yenile">↻</button></div><div class="weather-now"><i id="weatherIcon">☼</i><b id="weatherTemp">—°</b><span><strong id="weatherSummary">Hava verisi yükleniyor</strong><small id="weatherMeta">İstanbul · Open-Meteo</small></span></div><div class="weather-pulse"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
+      <section class="widget shield-widget"><div class="widget-head"><span>♢ BORASHIELD</span><button id="shieldSettings">•••</button></div><b>Korumalı gezinme</b><small><strong id="blocked">0</strong> istek engellendi</small><em id="protectionMode">Başlatılıyor</em><div class="shield-shape"></div></section>
       <section class="widget market-widget"><div class="widget-head"><span>ϟ PİYASA SİNYALİ</span><em>CANLI</em></div><div><span>BTC</span><b>$67,342</b><i>+2.4%</i></div><div><span>ETH</span><b>$3,854</b><i>+1.8%</i></div><div><span>NDX</span><b>18,291</b><i class="negative">-0.3%</i></div></section>
+      <section class="widget audio-widget"><div class="widget-head"><span>◉ AUDIO PLAYER</span><button id="audioPick" aria-label="Ses dosyası seç">＋</button></div><div class="audio-track"><i>♫</i><span><b id="audioTitle">Yerel parça seç</b><small id="audioSubtitle">MP3, WAV, M4A ve daha fazlası</small></span></div><input id="audioProgress" class="audio-range" type="range" min="0" max="100" value="0" aria-label="Parça konumu" /><div class="audio-footer"><button id="audioBack" aria-label="Başa sar">↺</button><button id="audioPlay" class="audio-play" aria-label="Oynat">▶</button><button id="audioMute" aria-label="Sesi kapat">⌁</button><span id="audioTime">0:00 / 0:00</span></div><div class="audio-volume"><span>Ses</span><input id="audioVolume" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Ses seviyesi" /></div></section>
       <section class="widget quick-widget"><div class="widget-head"><span>▱ HIZLI BAŞLAT</span><button id="quickAdd">+</button></div><div class="quick-grid"><button data-url="https://github.com"><i class="purple">G</i><span>GitHub</span></button><button data-url="https://www.notion.so"><i class="light">N</i><span>Notes</span></button><button data-url="https://developer.mozilla.org"><i class="dark">M</i><span>Docs</span></button><button id="addQuick"><i class="empty">+</i><span>Ekle</span></button></div></section>
     </aside>
 
