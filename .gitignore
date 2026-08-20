@@ -1,0 +1,6 @@
+node_modules/
+dist/
+release/
+*.AppImage
+*.snap
+.DS_Store
