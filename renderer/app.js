@@ -10,12 +10,12 @@ const defaults = [
   { label: "Notion", url: "https://www.notion.so", mark: "N", tone: "light" },
   { label: "MDN", url: "https://developer.mozilla.org", mark: "M", tone: "dark" },
 ];
-const state = { activeId: null, tabs: [], blocked: 0, protectionMode: "Başlatılıyor", liquidSpeed: 1, timeZone: "local", vault: { note: "", collections: [], settings: { glassBlur: 30, liquidSpeed: 1, clockMode: "local", preset: "cyber" }, updatedAt: 0 } };
+const state = { activeId: null, tabs: [], blocked: 0, protectionMode: "Başlatılıyor", liquidSpeed: .8, timeZone: "local", vault: { note: "", collections: [], settings: { themeVersion: 2, glassBlur: 26, liquidSpeed: .8, clockMode: "local", preset: "aurora" }, updatedAt: 0 } };
 const presets = {
-  cyber: ["#6df5ff", "109,245,255", "#7672ff", "#e848cf"],
-  emerald: ["#79f5c6", "121,245,198", "#55c1a0", "#d1e848"],
-  solar: ["#ffda7d", "255,218,125", "#eb9d62", "#ff7fbe"],
-  obsidian: ["#d5dee9", "213,222,233", "#8895a7", "#a488bf"],
+  aurora: ["#c9f773", "201,247,115", "#8de1a3", "#ff9b73"],
+  moss: ["#90cfa8", "144,207,168", "#4f9b7f", "#e7d68a"],
+  ember: ["#ffc178", "255,193,120", "#f08f5d", "#e86b74"],
+  stone: ["#c9d2c3", "201,210,195", "#778070", "#b0a68c"],
 };
 let initialized = false;
 let unsubscribeState = () => {};
@@ -117,11 +117,11 @@ function updateClock() {
   $("#date").textContent = `${state.timeZone === "utc" ? "UTC · " : "Yerel · "}${new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long", timeZone: zone }).format(now)}`;
 }
 function applySettings(settings, persist = false) {
-  const next = { glassBlur: 30, liquidSpeed: 1, clockMode: "local", preset: "cyber", ...(settings || {}) };
-  next.glassBlur = Math.max(10, Math.min(48, Number(next.glassBlur) || 30));
-  next.liquidSpeed = Math.max(.4, Math.min(1.8, Number(next.liquidSpeed) || 1));
+  const next = { themeVersion: 2, glassBlur: 26, liquidSpeed: .8, clockMode: "local", preset: "aurora", ...(settings || {}) };
+  next.glassBlur = Math.max(10, Math.min(48, Number(next.glassBlur) || 26));
+  next.liquidSpeed = Math.max(.4, Math.min(1.8, Number(next.liquidSpeed) || .8));
   next.clockMode = next.clockMode === "utc" ? "utc" : "local";
-  if (!presets[next.preset]) next.preset = "cyber";
+  if (!presets[next.preset]) next.preset = "aurora";
   state.vault.settings = next; state.liquidSpeed = next.liquidSpeed; state.timeZone = next.clockMode;
   const [cyan, rgb, indigo, magenta] = presets[next.preset]; const root = document.documentElement.style;
   root.setProperty("--glass-blur", `${next.glassBlur}px`); root.setProperty("--cyan", cyan); root.setProperty("--cyan-rgb", rgb); root.setProperty("--indigo", indigo); root.setProperty("--magenta", magenta);

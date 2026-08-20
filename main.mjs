@@ -28,7 +28,7 @@ let drawerOpen = false;
 const tabs = new Map();
 const closedTabs = [];
 const protection = { blocked: 0, ready: false, mode: "Ağ filtresi ve izleyici koruması", lastDomain: "—" };
-const DEFAULT_SETTINGS = { glassBlur: 30, liquidSpeed: 1, clockMode: "local", preset: "cyber" };
+const DEFAULT_SETTINGS = { themeVersion: 2, glassBlur: 26, liquidSpeed: 0.8, clockMode: "local", preset: "aurora" };
 let vault = { version: 1, note: "", collections: [], settings: { ...DEFAULT_SETTINGS }, updatedAt: 0 };
 let vaultReady;
 
@@ -58,7 +58,9 @@ function safeTitle(value) {
 }
 
 function buildSearchUrl(query) {
-  return `https://www.google.com/search?q=${encodeURIComponent(String(query || "").trim())}`;
+  const target = new URL(SEARCH_URL);
+  target.searchParams.set("q", String(query || "").trim());
+  return target.href;
 }
 
 function normalizeLocation(input) {
@@ -71,7 +73,7 @@ function normalizeLocation(input) {
   if (/^https?:\/\//i.test(value)) return value;
   if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/i.test(value)) return `http://${value}`;
   if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(value)) return `https://${value}`;
-  return `https://www.google.com/search?q=${encodeURIComponent(value)}`;
+  return buildSearchUrl(value);
 }
 
 function decodeEntities(value = "") {
@@ -119,7 +121,7 @@ async function ensureVault() {
         version: 1,
         note: String(parsed?.note || "").slice(0, 100000),
         collections: Array.isArray(parsed?.collections) ? parsed.collections.filter((item) => /^https?:\/\//i.test(item?.url)).slice(0, 100) : [],
-        settings: { ...DEFAULT_SETTINGS, ...(parsed?.settings || {}) },
+        settings: parsed?.settings?.themeVersion === 2 ? { ...DEFAULT_SETTINGS, ...parsed.settings } : { ...DEFAULT_SETTINGS },
         updatedAt: Number(parsed?.updatedAt || 0),
       };
     } catch {
@@ -369,10 +371,11 @@ ipcMain.handle("browser:save-settings", async (_event, settings) => {
   await ensureVault();
   const candidate = settings || {};
   vault.settings = {
+    themeVersion: 2,
     glassBlur: Math.max(10, Math.min(48, Number(candidate.glassBlur) || DEFAULT_SETTINGS.glassBlur)),
     liquidSpeed: Math.max(0.4, Math.min(1.8, Number(candidate.liquidSpeed) || DEFAULT_SETTINGS.liquidSpeed)),
     clockMode: candidate.clockMode === "utc" ? "utc" : "local",
-    preset: ["cyber", "emerald", "solar", "obsidian"].includes(candidate.preset) ? candidate.preset : DEFAULT_SETTINGS.preset,
+    preset: ["aurora", "moss", "ember", "stone"].includes(candidate.preset) ? candidate.preset : DEFAULT_SETTINGS.preset,
   };
   return saveVault();
 });

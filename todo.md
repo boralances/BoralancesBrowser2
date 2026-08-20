@@ -1,5 +1,10 @@
 # BoralancesBrowser Electron Görevleri
 
+- [x] Varsayılan Google yönlendirmesini kaldırıp BoralancesSearch’ün bağımsız arama sonuç akışını etkinleştirmek.
+- [x] BoralancesBrowser logosunu yeni özgün işaretle değiştirmek.
+- [x] Üstte görünen bağlantı/kimlik alanını Boralances ağ kimliğine dönüştürmek.
+- [x] Liquid Glass X temasını yeni renk, yüzey ve tipografi kararlarıyla yenilemek.
+- [x] Yeni arama ve tema akışını Electron başlatma ve paketleme ile doğrulamak.
 - [x] Ayarlar düğmesinin görünür açılır panelini ve ayar kalıcılığını Electron arayüzünde doğrulamak.
 - [x] Notlar-koleksiyon IPC çağrılarının hata durumlarını görünür, ayrıntılı kullanıcı mesajlarına dönüştürmek.
 - [x] BoralancesSearch normal sorgularını Google’ın gerçek sonuç URL’sine yönlendirmek.
