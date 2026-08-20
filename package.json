@@ -1,7 +1,7 @@
 {
-  "name": "borasearch-electron-browser",
+  "name": "boralances-browser",
   "version": "0.1.0",
-  "description": "BoraSearch is a privacy-minded Electron browser shell with native Chromium tabs.",
+  "description": "BoralancesBrowser is a privacy-minded Electron browser with native Chromium tabs and BoralancesSearch.",
   "author": "Boralances",
   "type": "module",
   "main": "main.mjs",
@@ -13,9 +13,9 @@
     "package:win": "electron-builder --win nsis --x64"
   },
   "build": {
-    "appId": "com.boralances.borasearch",
-    "productName": "BoraSearch",
-    "executableName": "BoraSearch",
+    "appId": "com.boralances.browser",
+    "productName": "BoralancesBrowser",
+    "executableName": "BoralancesBrowser",
     "icon": "assets/borasearch-logo.png",
     "asar": true,
     "files": [

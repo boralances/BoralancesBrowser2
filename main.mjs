@@ -1,5 +1,5 @@
 /**
- * BoraSearch desktop main process.
+ * BoralancesBrowser desktop main process.
  * Design reminder: the renderer is a dark Liquid Glass X control cabin; every browsing tab is a real,
  * sandboxed Chromium WebContentsView positioned inside that cabin.
  */
@@ -12,6 +12,7 @@ import path from "node:path";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HOME_URL = pathToFileURL(path.join(__dirname, "renderer", "newtab.html")).href;
+const SEARCH_URL = pathToFileURL(path.join(__dirname, "renderer", "search.html")).href;
 const MIN_BROWSER_WIDTH = 360;
 const CABIN = { top: 146, left: 230, right: 254, bottom: 18 };
 const FALLBACK_AD_PATTERNS = [
@@ -35,19 +36,29 @@ function safeTitle(value) {
   return String(value || "Yeni sekme").trim().slice(0, 80) || "Yeni sekme";
 }
 
+function buildBoralancesSearchUrl(query) {
+  const url = new URL(SEARCH_URL);
+  url.searchParams.set("q", String(query || "").trim());
+  return url.href;
+}
+
 function normalizeLocation(input) {
   const value = String(input || "").trim();
-  if (!value || value === "borasearch://newtab" || value === HOME_URL) return HOME_URL;
+  if (!value || value === "boralances://newtab" || value === HOME_URL) return HOME_URL;
+  if (value.startsWith("boralances://search")) {
+    try { return buildBoralancesSearchUrl(new URL(value).searchParams.get("q")); } catch { return buildBoralancesSearchUrl(""); }
+  }
+  if (value.startsWith(SEARCH_URL)) return value;
   if (/^https?:\/\//i.test(value)) return value;
   if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/i.test(value)) return `http://${value}`;
   if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(value)) return `https://${value}`;
-  return `https://duckduckgo.com/?q=${encodeURIComponent(value)}`;
+  return buildBoralancesSearchUrl(value);
 }
 
 function isPermittedNavigation(url) {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol === "file:") return url === HOME_URL;
+    if (parsed.protocol === "file:") return url === HOME_URL || url.startsWith(SEARCH_URL);
     return ["https:", "http:"].includes(parsed.protocol);
   } catch {
     return false;
@@ -126,7 +137,7 @@ async function setupAdBlocker() {
     protection.mode = "EasyList + izleyici koruması";
     sendProtection();
   } catch (error) {
-    console.warn("BoraSearch ad blocker could not load prebuilt lists; basic domain fallback enabled.", error?.message);
+    console.warn("BoralancesBrowser ad blocker could not load prebuilt lists; basic domain fallback enabled.", error?.message);
     enableFallbackBlocker();
   }
 }
@@ -170,7 +181,7 @@ function createTab(location = HOME_URL, options = {}) {
       webSecurity: true,
     },
   });
-  const tab = { id, view, title: options.title || "BoraSearch", url: location, isLoading: true };
+  const tab = { id, view, title: options.title || "BoralancesBrowser", url: location, isLoading: true };
   tabs.set(id, tab);
   windowRef.contentView.addChildView(view);
   view.webContents.setWindowOpenHandler(({ url }) => {
@@ -267,7 +278,7 @@ ipcMain.handle("browser:pick-audio", async () => {
 });
 
 app.whenReady().then(() => {
-  app.setName("BoraSearch");
+  app.setName("BoralancesBrowser");
   createWindow();
   setupAdBlocker();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

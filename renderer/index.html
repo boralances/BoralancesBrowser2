@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#070912" />
-    <title>BoraSearch</title>
+    <title>BoralancesBrowser</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -15,9 +15,9 @@
     <div class="ambient-grid" aria-hidden="true"></div>
     <header class="browser-chrome">
       <div class="tab-strip">
-        <div class="brand-lockup" title="BoraSearch">
+        <div class="brand-lockup" title="BoralancesBrowser">
           <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 24 15 6l10 7-7 13-4.1-7.2L7 24Z" fill="url(#a)" stroke="#D7FEFF" stroke-width="1.2"/><path d="m14 19 4-4" stroke="#0B1D32" stroke-width="1.5" stroke-linecap="round"/><defs><linearGradient id="a" x1="8" y1="5" x2="24" y2="27"><stop stop-color="#E9FEFF"/><stop offset=".5" stop-color="#6DF5FF"/><stop offset="1" stop-color="#756DFF"/></linearGradient></defs></svg></span>
-          <span><b>Bora</b><em>Search</em></span><span class="brand-x">LIQUID X</span>
+          <span><b>Boralances</b><em>Browser</em></span><span class="brand-x">LIQUID X</span>
         </div>
         <div class="tabs" id="tabs" role="tablist" aria-label="Açık tarayıcı sekmeleri"></div>
         <button class="icon-button new-tab" id="newTab" title="Yeni sekme" aria-label="Yeni sekme">+</button>
@@ -28,12 +28,12 @@
           <button class="icon-button" id="back" aria-label="Geri">←</button>
           <button class="icon-button" id="forward" aria-label="İleri">→</button>
           <button class="icon-button" id="reload" aria-label="Yenile">↻</button>
-          <button class="icon-button home" id="home" aria-label="BoraSearch ana sayfa">⌂</button>
+          <button class="icon-button home" id="home" aria-label="BoralancesSearch ana sayfa">⌂</button>
         </div>
         <form class="omni-search" id="addressForm">
           <span class="search-icon">⌕</span>
           <input id="address" autocomplete="off" spellcheck="false" placeholder="Ara veya adres yaz" aria-label="Ara veya adres yaz" />
-          <span class="secure-mark">▣ Bora Secure</span>
+          <span class="secure-mark">▣ Boralances Shield</span>
           <button type="button" class="voice" id="voice" aria-label="Sesli arama">♬</button>
           <button class="search-go" aria-label="Git">➤</button>
         </form>
@@ -47,20 +47,21 @@
 
     <aside class="left-rail">
       <div class="rail-top"><span>ÇALIŞMA ALANLARI</span><button id="newWorkspace">+</button></div>
-      <button class="workspace current"><i>◉</i><span><b>Keşfet</b><small>Gerçek Chromium sekmeleri</small></span><em>›</em></button>
+      <button class="workspace current" id="exploreButton"><i>◉</i><span><b>Keşfet</b><small>BoralancesSearch ana yüzeyi</small></span><em>›</em></button>
       <button class="workspace" id="notesButton"><i>▤</i><span><b>Notlar</b><small>Otomatik kaydedilir</small></span><em>›</em></button>
-      <button class="workspace" id="collections"><i>▱</i><span><b>Koleksiyonlar</b><small>Yer imleri yakında</small></span><em>›</em></button>
+      <button class="workspace" id="collections"><i>▱</i><span><b>Koleksiyonlar</b><small>Sayfaları sakla ve geri aç</small></span><em>›</em></button>
+      <div id="workspaceList" class="workspace-list" aria-label="Kullanıcı çalışma alanları"></div>
       <div class="rail-label">SEKME GRUPLARI</div>
       <div class="groups"><span><i></i>Research <b id="tabCounter">01</b></span><span><i></i>Build <b>00</b></span><span><i></i>Private <b>00</b></span></div>
       <div class="focus-status"><i></i><span><b>Odak akışı</b><small id="focusText">1 kaynak bağlı</small></span></div>
     </aside>
 
     <section class="viewport-frame" aria-label="Etkin tarayıcı içeriği">
-      <div class="viewport-header"><span><i></i><b id="pageLabel">BoraSearch ana sayfa</b></span><span class="loading-state" id="loadingState">Hazır</span></div>
+      <div class="viewport-header"><span><i></i><b id="pageLabel">BoralancesSearch ana sayfa</b></span><span class="loading-state" id="loadingState">Hazır</span></div>
     </section>
 
     <aside class="right-rail">
-      <section class="widget clock-widget"><div class="widget-head"><span>◷ YEREL ZAMAN</span><button>•••</button></div><b id="clock">00:00:00</b><small id="date">—</small><i class="clock-ring"></i></section>
+      <section class="widget clock-widget"><div class="widget-head"><span>◷ YEREL ZAMAN</span><button id="clockToggle" aria-label="Saat dilimini değiştir">•••</button></div><b id="clock">00:00:00</b><small id="date">—</small><i class="clock-ring"></i></section>
       <section class="widget weather-widget"><div class="widget-head"><span>☼ HAVA AKIŞI</span><button id="refreshWeather" aria-label="Havayı yenile">↻</button></div><div class="weather-now"><i id="weatherIcon">☼</i><b id="weatherTemp">—°</b><span><strong id="weatherSummary">Hava verisi yükleniyor</strong><small id="weatherMeta">İstanbul · Open-Meteo</small></span></div><div class="weather-pulse"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
       <section class="widget shield-widget"><div class="widget-head"><span>♢ BORASHIELD</span><button id="shieldSettings">•••</button></div><b>Korumalı gezinme</b><small><strong id="blocked">0</strong> istek engellendi</small><em id="protectionMode">Başlatılıyor</em><div class="shield-shape"></div></section>
       <section class="widget market-widget"><div class="widget-head"><span>ϟ PİYASA SİNYALİ</span><em>CANLI</em></div><div><span>BTC</span><b>$67,342</b><i>+2.4%</i></div><div><span>ETH</span><b>$3,854</b><i>+1.8%</i></div><div><span>NDX</span><b>18,291</b><i class="negative">-0.3%</i></div></section>
@@ -69,9 +70,11 @@
     </aside>
 
     <aside class="drawer" id="noteDrawer" aria-label="Hızlı notlar"><div class="drawer-head"><div><span>▤ GLASS SCRATCHPAD</span><b>Bağlamı yakala</b></div><button data-close="noteDrawer">×</button></div><div class="note-tools"><button data-insert="• ">•</button><button data-insert="## ">H</button><button data-insert="— ">—</button><span>otomatik kaydedildi</span></div><textarea id="note" aria-label="Hızlı notlar"></textarea><div class="drawer-foot"><span>✓ Bu cihaza kaydedildi</span><button id="clearNote">⌫ Temizle</button></div></aside>
+    <aside class="drawer" id="collectionsDrawer" aria-label="Koleksiyonlar"><div class="drawer-head"><div><span>▱ BORALANCES KOLEKSİYONLARI</span><b>Sayfaları sakla</b></div><button data-close="collectionsDrawer">×</button></div><div class="collection-actions"><button id="saveCurrentCollection">＋ Etkin sayfayı kaydet</button><button id="clearCollections">Temizle</button></div><div id="collectionList" class="collection-list"><small>Henüz kayıtlı sayfa yok.</small></div></aside>
+    <aside class="drawer" id="protectionDrawer" aria-label="Koruma durumu"><div class="drawer-head"><div><span>♢ BORALANCES SHIELD</span><b>Koruma telemetrisi</b></div><button data-close="protectionDrawer">×</button></div><div class="protection-summary"><strong id="protectionCount">0</strong><span>istek bu oturumda engellendi</span><p id="protectionDetail">Koruma motoru başlatılıyor.</p></div><div class="drawer-foot"><span>EasyList ve izleyici filtreleri</span><button id="refreshProtection">↻ Durumu yenile</button></div></aside>
     <aside class="drawer customize-drawer" id="customizeDrawer" aria-label="Görünüm ayarları"><div class="drawer-head"><div><span>☷ GÖRÜNÜM LABORATUVARI</span><b>Camın davranışı</b></div><button data-close="customizeDrawer">×</button></div><label><span>Cam bulanıklığı <b id="blurValue">30px</b></span><input id="blurRange" type="range" min="10" max="48" value="30" /></label><label><span>Sıvı akış hızı <b id="speedValue">1.0×</b></span><input id="speedRange" type="range" min="0.4" max="1.8" step="0.1" value="1" /></label><div class="preset-label">SİNYAL RENGİ</div><div class="preset-grid" id="presets"><button class="active" data-preset="cyber"><i></i>Cyber neon</button><button data-preset="emerald"><i></i>Emerald frost</button><button data-preset="solar"><i></i>Solar quartz</button><button data-preset="obsidian"><i></i>Obsidian dark</button></div></aside>
-    <div class="modal-backdrop" id="commandPalette"><section class="palette" role="dialog" aria-modal="true" aria-label="Komut paleti"><div class="palette-input">⌘<input id="commandInput" placeholder="Komut ara veya çalıştır…" /><kbd>ESC</kbd></div><div class="command-list"><span>HIZLI KOMUTLAR</span><button data-command="new"><i>01</i><span><b>Yeni sekme</b><small>Boş BoraSearch yüzeyi</small></span><em>›</em></button><button data-command="notes"><i>02</i><span><b>Notu aç</b><small>Otomatik kaydedilen çizik alanı</small></span><em>›</em></button><button data-command="privacy"><i>03</i><span><b>Koruma telemetrisini göster</b><small>Engellenen sinyaller ve ayarlar</small></span><em>›</em></button><button data-command="reload"><i>04</i><span><b>Sayfayı yenile</b><small>Etkin Chromium görünümü</small></span><em>›</em></button></div></section></div>
-    <div class="toast" id="toast"><i>✓</i><div><b id="toastTitle">Hazır</b><small id="toastBody">BoraSearch başlatıldı.</small></div></div>
+    <div class="modal-backdrop" id="commandPalette"><section class="palette" role="dialog" aria-modal="true" aria-label="Komut paleti"><div class="palette-input">⌘<input id="commandInput" placeholder="Komut ara veya BoralancesSearch'te sorgula…" /><kbd>ESC</kbd></div><div class="command-list"><span>HIZLI KOMUTLAR</span><button data-command="new"><i>01</i><span><b>Yeni sekme</b><small>BoralancesSearch başlangıç yüzeyi</small></span><em>›</em></button><button data-command="home"><i>02</i><span><b>Ana aramaya dön</b><small>BoralancesSearch yüzeyi</small></span><em>›</em></button><button data-command="notes"><i>03</i><span><b>Notu aç</b><small>Otomatik kaydedilen çizik alanı</small></span><em>›</em></button><button data-command="collections"><i>04</i><span><b>Koleksiyonları aç</b><small>Kaydedilen sayfalar</small></span><em>›</em></button><button data-command="privacy"><i>05</i><span><b>Koruma telemetrisini göster</b><small>Engellenen istekler ve filtre motoru</small></span><em>›</em></button><button data-command="reload"><i>06</i><span><b>Sayfayı yenile</b><small>Etkin Chromium görünümü</small></span><em>›</em></button></div></section></div>
+    <div class="toast" id="toast"><i>✓</i><div><b id="toastTitle">Hazır</b><small id="toastBody">BoralancesBrowser başlatıldı.</small></div></div>
     <script type="module" src="./app.js"></script>
   </body>
 </html>

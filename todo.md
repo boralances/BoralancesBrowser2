@@ -1,12 +1,17 @@
-# BoraSearch Electron Görevleri
+# BoralancesBrowser Electron Görevleri
 
+- [x] Uygulama kimliğini, görünen adını ve tüm marka metinlerini BoralancesBrowser olarak güncellemek.
+- [x] Varsayılan sorgu yönlendirmesini harici varsayılan motor yerine yerleşik BoralancesSearch yüzeyine geçirmek.
+- [x] Kullanıcı tarafından görülen her butonu gerçek, anlamlı ve tekrar kullanılabilir bir eyleme bağlamak.
+- [x] Arama, gezinme, hızlı başlat, koleksiyon ve koruma kontrollerini uçtan uca denetlemek.
+- [x] BoralancesBrowser güncellemesini GitHub ana dalına göndermek.
 - [x] Windows sandbox altında CommonJS preload köprüsünü yüklenebilir hale getirmek.
 - [x] `window.browser` IPC yüzeyinin arama, sekme ve medya kontrollerinde yeniden oluştuğunu Electron açılış denetiminde doğrulamak.
 - [x] Preload düzeltmesini GitHub ana dalına gönderip Windows çalıştırma adımını güncellemek.
 - [x] `boralances/BoralancesBrowser2` deposunu klonlayıp mevcut başlangıç yapısını değerlendirmek.
 - [x] Electron ana süreç, güvenli preload katmanı ve renderer giriş noktasını kurmak.
 - [x] Chromium `WebContentsView` temelli gerçek sekmeli gezinme yaşam döngüsünü eklemek.
-- [x] BoraSearch sıvı cam kontrol kabuğunu masaüstü işlevleriyle bağlamak.
+- [x] BoralancesBrowser sıvı cam kontrol kabuğunu masaüstü işlevleriyle bağlamak.
 - [x] Adres çubuğu, geri/ileri/yenile, sekme ekleme-kapama ve iç arama akışlarını açılış denetiminde doğrulamak.
 - [x] Pencere yeniden boyutlandırma, dış bağlantı politikası ve temel hata durumlarını ana süreçte sınırlandırmak.
 - [x] Linux için çalıştırılabilir dizin paketi üretimini doğrulamak.
