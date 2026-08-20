@@ -21,6 +21,7 @@
     "files": [
       "main.mjs",
       "preload.cjs",
+      "tab-preload.cjs",
       "renderer/**/*",
       "assets/**/*",
       "package.json"

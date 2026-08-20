@@ -71,6 +71,37 @@ function normalizeLocation(input) {
   return buildSearchUrl(value);
 }
 
+function decodeEntities(value = "") {
+  return String(value)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/<[^>]+>/g, "").trim();
+}
+
+function xmlValue(source, tag) {
+  const match = source.match(new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`, "i"));
+  return match ? decodeEntities(match[1]) : "";
+}
+
+function parseRssItems(xml) {
+  return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((match) => ({
+    title: xmlValue(match[1], "title"), url: xmlValue(match[1], "link"), description: xmlValue(match[1], "description"),
+  })).filter((item) => /^https?:\/\//i.test(item.url) && item.title).slice(0, 10);
+}
+
+async function searchTheWeb(query) {
+  const value = String(query || "").trim().slice(0, 220);
+  if (!value) return [];
+  const endpoint = `https://www.bing.com/search?format=rss&q=${encodeURIComponent(value)}`;
+  try {
+    const response = await fetch(endpoint, { headers: { "User-Agent": "BoralancesBrowser/0.1" } });
+    if (!response.ok) throw new Error(`Search source returned ${response.status}`);
+    return parseRssItems(await response.text());
+  } catch {
+    return [];
+  }
+}
+
 function isPermittedNavigation(url) {
   try {
     const parsed = new URL(url);
@@ -168,7 +199,7 @@ function createTab(location = HOME_URL, options = {}) {
   if (!windowRef || windowRef.isDestroyed()) return null;
   const id = `tab-${++tabSequence}`;
   const view = new WebContentsView({
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true },
+    webPreferences: { preload: path.join(__dirname, "tab-preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true },
   });
   const tab = { id, view, title: options.title || "BoralancesSearch", url: normalizeLocation(location), isLoading: true, pinned: Boolean(options.pinned), cleanup: null };
   tabs.set(id, tab);
@@ -192,10 +223,21 @@ function disposeTab(id, shouldRemember = true) {
   const tab = tabs.get(id);
   if (!tab) return false;
   if (shouldRemember) rememberClosedTab(tab);
-  tab.cleanup?.();
-  windowRef?.contentView.removeChildView(tab.view);
-  if (!tab.view.webContents.isDestroyed()) tab.view.webContents.close();
   tabs.delete(id);
+  tab.cleanup?.();
+  let webContents;
+  try { webContents = tab.view?.webContents; } catch { webContents = undefined; }
+  try {
+    const owner = windowRef;
+    if (owner && !owner.isDestroyed() && webContents && !webContents.isDestroyed()) owner.contentView.removeChildView(tab.view);
+  } catch {
+    // The parent window can already be disposing its contentView on Windows. It owns the final cleanup.
+  }
+  try {
+    if (webContents && !webContents.isDestroyed()) webContents.close();
+  } catch {
+    // Closing an already-disposed Chromium surface is safe to ignore.
+  }
   return true;
 }
 
@@ -203,6 +245,7 @@ function closeTab(id) {
   if (!tabs.has(id)) return false;
   if (tabs.size === 1) {
     const only = tabs.get(id);
+    if (!only?.view?.webContents || only.view.webContents.isDestroyed()) return false;
     only.view.webContents.loadURL(HOME_URL).catch(() => undefined);
     only.title = "BoralancesSearch";
     only.url = HOME_URL;
@@ -265,7 +308,8 @@ function createWindow() {
   windowRef.once("ready-to-show", () => windowRef.show());
   windowRef.on("resize", layoutActiveTab);
   windowRef.on("closed", () => {
-    for (const id of [...tabs.keys()]) disposeTab(id, false);
+    for (const tab of tabs.values()) tab.cleanup?.();
+    tabs.clear();
     activeId = undefined;
     windowRef = undefined;
   });
@@ -273,6 +317,10 @@ function createWindow() {
 }
 
 ipcMain.handle("browser:get-state", () => serializeTabs());
+ipcMain.handle("browser:search-web", (event, query) => {
+  if (!event.sender.getURL().startsWith(SEARCH_URL)) return [];
+  return searchTheWeb(query);
+});
 ipcMain.handle("browser:get-protection", () => ({ ...protection }));
 ipcMain.handle("browser:create-tab", (_event, location) => createTab(location));
 ipcMain.handle("browser:activate-tab", (_event, id) => activateTab(id));

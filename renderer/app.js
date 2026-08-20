@@ -107,6 +107,7 @@ function renderProtection(payload) {
 function openDrawer(id) {
   $$(".drawer").forEach((drawer) => drawer.classList.toggle("show", drawer.id === id));
   $("#commandPalette").classList.remove("show");
+  if (id === "collectionsDrawer") renderCollections();
 }
 function toggleDrawer(id) { $(`#${id}`).classList.contains("show") ? closeOverlays() : openDrawer(id); }
 function closeOverlays() { $$(".drawer").forEach((drawer) => drawer.classList.remove("show")); $("#commandPalette").classList.remove("show"); }
@@ -188,15 +189,37 @@ function saveCurrentCollection() {
   if (!tab || isHome(tab.url)) { toast("Kaydedilecek sayfa yok", "Önce bir sayfa veya BoralancesSearch sorgusu aç."); return; }
   const items = getStored(STORAGE.collections, []);
   if (items.some((item) => item.url === tab.url)) { toast("Zaten kaydedildi", tab.title); return; }
-  items.unshift({ title: tab.title || "Boralances sayfası", url: tab.url }); setStored(STORAGE.collections, items.slice(0, 30)); renderCollections(); toast("Koleksiyona eklendi", tab.title);
+  items.unshift({ title: tab.title || "Boralances sayfası", url: tab.url, savedAt: Date.now() });
+  setStored(STORAGE.collections, items.slice(0, 30));
+  renderCollections();
+  openDrawer("collectionsDrawer");
+  toast("Koleksiyona eklendi", tab.title);
 }
 
 function setupNotes() {
   const note = $("#note");
-  note.value = localStorage.getItem(STORAGE.note) || "• Kaynakları doğrula\n• Sinyal özetini kaydet";
-  note.addEventListener("input", () => localStorage.setItem(STORAGE.note, note.value));
+  const status = $("#noteStatus");
+  const writeNote = () => {
+    try {
+      localStorage.setItem(STORAGE.note, note.value);
+      status.textContent = `kaydedildi · ${new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`;
+    } catch {
+      status.textContent = "kaydedilemedi";
+      toast("Not kaydedilemedi", "Tarayıcı yerel depolama iznini kontrol et.");
+    }
+  };
+  try { note.value = localStorage.getItem(STORAGE.note) || "• Kaynakları doğrula\n• Sinyal özetini kaydet"; status.textContent = "hazır"; } catch { note.value = ""; status.textContent = "yerel depolama kapalı"; }
+  note.addEventListener("input", writeNote);
   $$("[data-insert]").forEach((button) => button.addEventListener("click", () => { note.value += `\n${button.dataset.insert}`; note.dispatchEvent(new Event("input")); note.focus(); }));
-  $("#clearNote").addEventListener("click", () => { note.value = ""; note.dispatchEvent(new Event("input")); toast("Not temizlendi"); });
+  $("#clearNote").addEventListener("click", () => { if (!window.confirm("Not tamamen temizlensin mi?")) return; note.value = ""; writeNote(); toast("Not temizlendi"); });
+  $("#exportNote").addEventListener("click", () => {
+    const blob = new Blob([note.value || ""], { type: "text/plain;charset=utf-8" });
+    const href = URL.createObjectURL(blob); const link = document.createElement("a");
+    link.href = href; link.download = `boralances-note-${new Date().toISOString().slice(0, 10)}.txt`; link.click();
+    setTimeout(() => URL.revokeObjectURL(href), 500);
+    toast("Not dışa aktarıldı", "Metin dosyası indirme klasörüne kaydedildi.");
+  });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") writeNote(); });
 }
 
 function formatDuration(value) { return !Number.isFinite(value) || value < 0 ? "0:00" : `${Math.floor(value / 60)}:${Math.floor(value % 60).toString().padStart(2, "0")}`; }

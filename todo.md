@@ -1,5 +1,10 @@
 # BoralancesBrowser Electron Görevleri
 
+- [x] Windows’ta yok edilmiş WebContents nesnesine erişimi engellemek ve ana süreç çöküşünü gidermek.
+- [x] Notlar için görünür kaydetme durumu, dışa aktarma ve güvenli yeniden yükleme akışını eklemek.
+- [x] Koleksiyonların etkin sayfayı kaydetme, açma ve silme akışını arayüzde doğrulamak.
+- [x] BoralancesSearch sorgularını varsayılan olarak otomatik geniş web sonuçlarına yönlendirmek.
+- [x] Düzeltmeleri Linux Electron başlatma, paketleme ve sekme kapatma yaşam döngüsüne karşı doğrulamak; Windows manuel yeniden başlatma kontrolüne hazırlamak.
 - [x] WebContents olay dinleyicilerindeki bellek sızıntısını ve tekrarlanan yükleme hatalarını gidermek.
 - [x] Geri/ileri gezinmesini güncel Electron navigationHistory API’sine geçirmek.
 - [x] Sorguları kanal seçtirmeden doğrudan BoralancesSearch sonuç sayfasına yönlendirmek.
