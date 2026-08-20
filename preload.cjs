@@ -1,5 +1,5 @@
-/** Secure, narrow bridge between BoraSearch's visual cabin and Electron's real tab controller. */
-import { contextBridge, ipcRenderer } from "electron";
+/** Secure, CommonJS preload bridge. Electron's sandboxed Windows preload loader requires this format. */
+const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("browser", {
   getState: () => ipcRenderer.invoke("browser:get-state"),

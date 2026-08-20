@@ -20,7 +20,7 @@
     "asar": true,
     "files": [
       "main.mjs",
-      "preload.mjs",
+      "preload.cjs",
       "renderer/**/*",
       "assets/**/*",
       "package.json"

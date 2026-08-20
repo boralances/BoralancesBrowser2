@@ -1,5 +1,8 @@
 # BoraSearch Electron Görevleri
 
+- [x] Windows sandbox altında CommonJS preload köprüsünü yüklenebilir hale getirmek.
+- [x] `window.browser` IPC yüzeyinin arama, sekme ve medya kontrollerinde yeniden oluştuğunu Electron açılış denetiminde doğrulamak.
+- [x] Preload düzeltmesini GitHub ana dalına gönderip Windows çalıştırma adımını güncellemek.
 - [x] `boralances/BoralancesBrowser2` deposunu klonlayıp mevcut başlangıç yapısını değerlendirmek.
 - [x] Electron ana süreç, güvenli preload katmanı ve renderer giriş noktasını kurmak.
 - [x] Chromium `WebContentsView` temelli gerçek sekmeli gezinme yaşam döngüsünü eklemek.
