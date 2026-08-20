@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("browser", {
   getState: () => ipcRenderer.invoke("browser:get-state"),
+  setDrawer: (open) => ipcRenderer.invoke("browser:set-drawer", Boolean(open)),
   createTab: (location) => ipcRenderer.invoke("browser:create-tab", location),
   activateTab: (id) => ipcRenderer.invoke("browser:activate-tab", id),
   closeTab: (id) => ipcRenderer.invoke("browser:close-tab", id),
@@ -18,6 +19,7 @@ contextBridge.exposeInMainWorld("browser", {
   openExternal: (url) => ipcRenderer.invoke("browser:open-external", url),
   getProtection: () => ipcRenderer.invoke("browser:get-protection"),
   getVault: () => ipcRenderer.invoke("browser:get-vault"),
+  saveSettings: (settings) => ipcRenderer.invoke("browser:save-settings", settings),
   saveNote: (note) => ipcRenderer.invoke("browser:save-note", note),
   saveCollection: (item) => ipcRenderer.invoke("browser:save-collection", item),
   removeCollection: (id) => ipcRenderer.invoke("browser:remove-collection", id),

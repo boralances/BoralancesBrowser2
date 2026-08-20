@@ -24,10 +24,12 @@ let activeId;
 let tabSequence = 0;
 let blocklistEnabled = false;
 let broadcastTimer;
+let drawerOpen = false;
 const tabs = new Map();
 const closedTabs = [];
 const protection = { blocked: 0, ready: false, mode: "Ağ filtresi ve izleyici koruması", lastDomain: "—" };
-let vault = { version: 1, note: "", collections: [], updatedAt: 0 };
+const DEFAULT_SETTINGS = { glassBlur: 30, liquidSpeed: 1, clockMode: "local", preset: "cyber" };
+let vault = { version: 1, note: "", collections: [], settings: { ...DEFAULT_SETTINGS }, updatedAt: 0 };
 let vaultReady;
 
 function tabSummary(tab) {
@@ -56,9 +58,7 @@ function safeTitle(value) {
 }
 
 function buildSearchUrl(query) {
-  const target = new URL(SEARCH_URL);
-  target.searchParams.set("q", String(query || "").trim());
-  return target.href;
+  return `https://www.google.com/search?q=${encodeURIComponent(String(query || "").trim())}`;
 }
 
 function normalizeLocation(input) {
@@ -71,7 +71,7 @@ function normalizeLocation(input) {
   if (/^https?:\/\//i.test(value)) return value;
   if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/i.test(value)) return `http://${value}`;
   if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(value)) return `https://${value}`;
-  return buildSearchUrl(value);
+  return `https://www.google.com/search?q=${encodeURIComponent(value)}`;
 }
 
 function decodeEntities(value = "") {
@@ -108,7 +108,7 @@ async function searchTheWeb(query, page = 0) {
 }
 
 function vaultPath() { return path.join(app.getPath("userData"), "boralances-vault.json"); }
-function vaultPayload() { return { note: vault.note, collections: vault.collections, updatedAt: vault.updatedAt }; }
+function vaultPayload() { return { note: vault.note, collections: vault.collections, settings: vault.settings, updatedAt: vault.updatedAt }; }
 function cleanText(value, length) { return String(value || "").trim().slice(0, length); }
 async function ensureVault() {
   if (vaultReady) return vaultReady;
@@ -119,10 +119,11 @@ async function ensureVault() {
         version: 1,
         note: String(parsed?.note || "").slice(0, 100000),
         collections: Array.isArray(parsed?.collections) ? parsed.collections.filter((item) => /^https?:\/\//i.test(item?.url)).slice(0, 100) : [],
+        settings: { ...DEFAULT_SETTINGS, ...(parsed?.settings || {}) },
         updatedAt: Number(parsed?.updatedAt || 0),
       };
     } catch {
-      vault = { version: 1, note: "", collections: [], updatedAt: Date.now() };
+      vault = { version: 1, note: "", collections: [], settings: { ...DEFAULT_SETTINGS }, updatedAt: Date.now() };
     }
     return vault;
   })();
@@ -176,10 +177,11 @@ function layoutActiveTab() {
   const tab = tabs.get(activeId);
   if (!tab) return;
   const [width, height] = windowRef.getContentSize();
+  const rightInset = CABIN.right + (drawerOpen ? 344 : 0);
   tab.view.setBounds({
     x: CABIN.left,
     y: CABIN.top,
-    width: Math.max(CABIN.minWidth, width - CABIN.left - CABIN.right),
+    width: Math.max(CABIN.minWidth, width - CABIN.left - rightInset),
     height: Math.max(CABIN.minHeight, height - CABIN.top - CABIN.bottom),
   });
 }
@@ -357,11 +359,23 @@ function createWindow() {
 }
 
 ipcMain.handle("browser:get-state", () => serializeTabs());
+ipcMain.handle("browser:set-drawer", (_event, open) => { drawerOpen = Boolean(open); layoutActiveTab(); return drawerOpen; });
 ipcMain.handle("browser:search-web", (event, query, page) => {
   if (!event.sender.getURL().startsWith(SEARCH_URL)) return [];
   return searchTheWeb(query, page);
 });
 ipcMain.handle("browser:get-vault", async () => { await ensureVault(); return vaultPayload(); });
+ipcMain.handle("browser:save-settings", async (_event, settings) => {
+  await ensureVault();
+  const candidate = settings || {};
+  vault.settings = {
+    glassBlur: Math.max(10, Math.min(48, Number(candidate.glassBlur) || DEFAULT_SETTINGS.glassBlur)),
+    liquidSpeed: Math.max(0.4, Math.min(1.8, Number(candidate.liquidSpeed) || DEFAULT_SETTINGS.liquidSpeed)),
+    clockMode: candidate.clockMode === "utc" ? "utc" : "local",
+    preset: ["cyber", "emerald", "solar", "obsidian"].includes(candidate.preset) ? candidate.preset : DEFAULT_SETTINGS.preset,
+  };
+  return saveVault();
+});
 ipcMain.handle("browser:save-note", async (_event, note) => { await ensureVault(); vault.note = String(note || "").slice(0, 100000); return saveVault(); });
 ipcMain.handle("browser:save-collection", async (_event, item) => {
   await ensureVault();

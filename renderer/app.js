@@ -10,7 +10,7 @@ const defaults = [
   { label: "Notion", url: "https://www.notion.so", mark: "N", tone: "light" },
   { label: "MDN", url: "https://developer.mozilla.org", mark: "M", tone: "dark" },
 ];
-const state = { activeId: null, tabs: [], blocked: 0, protectionMode: "Başlatılıyor", liquidSpeed: 1, timeZone: "local", vault: { note: "", collections: [], updatedAt: 0 } };
+const state = { activeId: null, tabs: [], blocked: 0, protectionMode: "Başlatılıyor", liquidSpeed: 1, timeZone: "local", vault: { note: "", collections: [], settings: { glassBlur: 30, liquidSpeed: 1, clockMode: "local", preset: "cyber" }, updatedAt: 0 } };
 const presets = {
   cyber: ["#6df5ff", "109,245,255", "#7672ff", "#e848cf"],
   emerald: ["#79f5c6", "121,245,198", "#55c1a0", "#d1e848"],
@@ -42,7 +42,7 @@ function invoke(method, ...args) {
   }
   return Promise.resolve(window.browser[method](...args)).catch((error) => {
     console.error(`BoralancesBrowser ${method} failed`, error);
-    toast("İşlem tamamlanamadı", "Lütfen tekrar dene; işlem kaydı korunuyor.");
+    toast("İşlem tamamlanamadı", error?.message ? String(error.message).slice(0, 120) : "Lütfen tekrar dene; işlem kaydı korunuyor.");
     return null;
   });
 }
@@ -105,15 +105,31 @@ function renderProtection(payload) {
 function openDrawer(id) {
   $$(".drawer").forEach((drawer) => drawer.classList.toggle("show", drawer.id === id));
   $("#commandPalette").classList.remove("show");
+  void invoke("setDrawer", true);
   if (id === "collectionsDrawer") void refreshVault().then(renderCollections);
 }
 function toggleDrawer(id) { $(`#${id}`).classList.contains("show") ? closeOverlays() : openDrawer(id); }
-function closeOverlays() { $$(".drawer").forEach((drawer) => drawer.classList.remove("show")); $("#commandPalette").classList.remove("show"); }
+function closeOverlays() { $$(".drawer").forEach((drawer) => drawer.classList.remove("show")); $("#commandPalette").classList.remove("show"); void invoke("setDrawer", false); }
 
 function updateClock() {
   const now = new Date(); const zone = state.timeZone === "utc" ? "UTC" : undefined;
   $("#clock").textContent = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: zone }).format(now);
   $("#date").textContent = `${state.timeZone === "utc" ? "UTC · " : "Yerel · "}${new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long", timeZone: zone }).format(now)}`;
+}
+function applySettings(settings, persist = false) {
+  const next = { glassBlur: 30, liquidSpeed: 1, clockMode: "local", preset: "cyber", ...(settings || {}) };
+  next.glassBlur = Math.max(10, Math.min(48, Number(next.glassBlur) || 30));
+  next.liquidSpeed = Math.max(.4, Math.min(1.8, Number(next.liquidSpeed) || 1));
+  next.clockMode = next.clockMode === "utc" ? "utc" : "local";
+  if (!presets[next.preset]) next.preset = "cyber";
+  state.vault.settings = next; state.liquidSpeed = next.liquidSpeed; state.timeZone = next.clockMode;
+  const [cyan, rgb, indigo, magenta] = presets[next.preset]; const root = document.documentElement.style;
+  root.setProperty("--glass-blur", `${next.glassBlur}px`); root.setProperty("--cyan", cyan); root.setProperty("--cyan-rgb", rgb); root.setProperty("--indigo", indigo); root.setProperty("--magenta", magenta);
+  $("#blurRange").value = String(next.glassBlur); $("#blurValue").textContent = `${next.glassBlur}px`;
+  $("#speedRange").value = String(next.liquidSpeed); $("#speedValue").textContent = `${next.liquidSpeed.toFixed(1)}×`;
+  $$("#presets button").forEach((button) => button.classList.toggle("active", button.dataset.preset === next.preset));
+  updateClock();
+  if (persist) void invoke("saveSettings", next).then(updateVault);
 }
 function weatherCopy(code) {
   const data = { 0:["☼","Açık"],1:["◔","Çoğunlukla açık"],2:["◒","Parçalı bulutlu"],3:["☁","Kapalı"],45:["≋","Sisli"],48:["≋","Kırağı sisi"],51:["˙","Hafif çiseleme"],61:["☂","Hafif yağmur"],63:["☂","Yağmurlu"],65:["☂","Kuvvetli yağmur"],71:["❄","Hafif kar"],80:["☂","Sağanak"],95:["ϟ","Gök gürültülü"] };
@@ -200,7 +216,7 @@ function setupNotes() {
   const writeNote = async () => {
     status.textContent = "kaydediliyor";
     const vault = await invoke("saveNote", note.value);
-    if (!vault) { status.textContent = "kaydedilemedi"; return; }
+    if (!vault) { status.textContent = "kaydedilemedi · ayarlar veya dosya iznini kontrol et"; return; }
     updateVault(vault);
     status.textContent = `kaydedildi · ${new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`;
   };
@@ -221,7 +237,8 @@ function setupNotes() {
 
 function updateVault(vault) {
   if (!vault) return;
-  state.vault = { note: String(vault.note || ""), collections: Array.isArray(vault.collections) ? vault.collections : [], updatedAt: Number(vault.updatedAt || 0) };
+  state.vault = { note: String(vault.note || ""), collections: Array.isArray(vault.collections) ? vault.collections : [], settings: vault.settings || state.vault.settings, updatedAt: Number(vault.updatedAt || 0) };
+  applySettings(state.vault.settings);
   renderCollections();
 }
 async function refreshVault() {
@@ -288,12 +305,13 @@ function bindUI() {
   $("#back").addEventListener("click", () => void invoke("back")); $("#forward").addEventListener("click", () => void invoke("forward")); $("#reload").addEventListener("click", () => void invoke("reload")); $("#home").addEventListener("click", () => void invoke("home")); $("#exploreButton").addEventListener("click", () => void invoke("home"));
   $("#voice").addEventListener("click", startVoiceSearch); $("#notesButton").addEventListener("click", () => toggleDrawer("noteDrawer")); $("#customize").addEventListener("click", () => toggleDrawer("customizeDrawer")); $("#newWorkspace").addEventListener("click", addWorkspace); $("#collections").addEventListener("click", () => openDrawer("collectionsDrawer")); $("#privacy").addEventListener("click", () => openDrawer("protectionDrawer")); $("#shieldSettings").addEventListener("click", () => openDrawer("protectionDrawer"));
   $("#refreshProtection").addEventListener("click", () => void invoke("getProtection").then(renderProtection)); $("#refreshWeather").addEventListener("click", () => void loadWeather());
-  $("#clockToggle").addEventListener("click", () => { state.timeZone = state.timeZone === "local" ? "utc" : "local"; updateClock(); toast("Saat dilimi değişti", state.timeZone === "utc" ? "UTC görünümü açık." : "Yerel saat görünümü açık."); });
-  $$("[data-close]").forEach((button) => button.addEventListener("click", () => $(`#${button.dataset.close}`).classList.remove("show")));
+  $("#clockToggle").addEventListener("click", () => { applySettings({ ...state.vault.settings, clockMode: state.timeZone === "local" ? "utc" : "local" }, true); toast("Saat dilimi değişti", state.timeZone === "utc" ? "UTC görünümü açık." : "Yerel saat görünümü açık."); });
+  $$("[data-close]").forEach((button) => button.addEventListener("click", () => closeOverlays()));
   $("#saveCurrentCollection").addEventListener("click", saveCurrentCollection); $("#clearCollections").addEventListener("click", () => { if (window.confirm("Tüm kayıtlı sayfalar silinsin mi?")) void invoke("clearCollections").then((vault) => { updateVault(vault); toast("Koleksiyon temizlendi"); }); });
-  $("#blurRange").addEventListener("input", (event) => { document.documentElement.style.setProperty("--glass-blur", `${event.target.value}px`); $("#blurValue").textContent = `${event.target.value}px`; });
-  $("#speedRange").addEventListener("input", (event) => { state.liquidSpeed = Number(event.target.value); $("#speedValue").textContent = `${state.liquidSpeed.toFixed(1)}×`; });
-  $$("#presets button").forEach((button) => button.addEventListener("click", () => { const [cyan, rgb, indigo, magenta] = presets[button.dataset.preset]; const root = document.documentElement.style; root.setProperty("--cyan", cyan); root.setProperty("--cyan-rgb", rgb); root.setProperty("--indigo", indigo); root.setProperty("--magenta", magenta); $$("#presets button").forEach((item) => item.classList.toggle("active", item === button)); toast(`${button.textContent.trim()} seçildi`); }));
+  let settingsTimer;
+  $("#blurRange").addEventListener("input", (event) => { applySettings({ ...state.vault.settings, glassBlur: Number(event.target.value) }); clearTimeout(settingsTimer); settingsTimer = setTimeout(() => applySettings(state.vault.settings, true), 250); });
+  $("#speedRange").addEventListener("input", (event) => { applySettings({ ...state.vault.settings, liquidSpeed: Number(event.target.value) }); clearTimeout(settingsTimer); settingsTimer = setTimeout(() => applySettings(state.vault.settings, true), 250); });
+  $$("#presets button").forEach((button) => button.addEventListener("click", () => { applySettings({ ...state.vault.settings, preset: button.dataset.preset }, true); toast(`${button.textContent.trim()} seçildi`); }));
   $("#command").addEventListener("click", openCommandPalette); $("#commandPalette").addEventListener("click", (event) => { if (event.target === $("#commandPalette")) $("#commandPalette").classList.remove("show"); });
   $$("[data-command]").forEach((button) => button.addEventListener("click", () => runCommand(button.dataset.command)));
   $("#commandInput").addEventListener("input", (event) => { const needle = event.target.value.trim().toLocaleLowerCase("tr-TR"); $$("[data-command]").forEach((button) => { button.hidden = needle ? !button.textContent.toLocaleLowerCase("tr-TR").includes(needle) : false; }); });

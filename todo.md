@@ -1,5 +1,9 @@
 # BoralancesBrowser Electron Görevleri
 
+- [x] Ayarlar düğmesinin görünür açılır panelini ve ayar kalıcılığını Electron arayüzünde doğrulamak.
+- [x] Notlar-koleksiyon IPC çağrılarının hata durumlarını görünür, ayrıntılı kullanıcı mesajlarına dönüştürmek.
+- [x] BoralancesSearch normal sorgularını Google’ın gerçek sonuç URL’sine yönlendirmek.
+- [x] Windows’a eşdeğer Electron başlatma, paketleme ve panel daraltma akışlarını doğrulamak; Windows’ta manuel son kontrol için hazır olmak.
 - [x] Notlar ve koleksiyonları renderer localStorage yerine ana süreçte kalıcı bir dosya deposuna taşımak.
 - [x] Not/koleksiyon IPC çağrılarının başarılı veya hatalı durumlarını arayüzde göstermek.
 - [x] BoralancesSearch sonuçlarını Google benzeri başlık, URL, açıklama ve sayfalama düzeninde sunmak.
