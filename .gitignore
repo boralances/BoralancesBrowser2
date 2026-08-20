@@ -4,3 +4,6 @@ release/
 *.AppImage
 *.snap
 .DS_Store
+.env
+.env.*
+!.env.example

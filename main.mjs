@@ -28,7 +28,7 @@ let drawerOpen = false;
 const tabs = new Map();
 const closedTabs = [];
 const protection = { blocked: 0, ready: false, mode: "Ağ filtresi ve izleyici koruması", lastDomain: "—" };
-const DEFAULT_SETTINGS = { themeVersion: 2, glassBlur: 26, liquidSpeed: 0.8, clockMode: "local", preset: "aurora" };
+const DEFAULT_SETTINGS = { themeVersion: 3, glassBlur: 28, liquidSpeed: 0.65, clockMode: "local", preset: "mac", searchProvider: "boralances" };
 let vault = { version: 1, note: "", collections: [], settings: { ...DEFAULT_SETTINGS }, updatedAt: 0 };
 let vaultReady;
 
@@ -58,7 +58,10 @@ function safeTitle(value) {
 }
 
 function buildSearchUrl(query) {
-  return `https://www.google.com/search?q=${encodeURIComponent(String(query || "").trim())}`;
+  if (vault.settings?.searchProvider === "google") return `https://www.google.com/search?q=${encodeURIComponent(String(query || "").trim())}`;
+  const target = new URL(SEARCH_URL);
+  target.searchParams.set("q", String(query || "").trim());
+  return target.href;
 }
 
 function normalizeLocation(input) {
@@ -101,10 +104,43 @@ async function searchTheWeb(query, page = 0) {
     const response = await fetch(endpoint, { headers: { "User-Agent": "BoralancesBrowser/0.1" } });
     if (!response.ok) throw new Error(`Search source returned ${response.status}`);
     const items = parseRssItems(await response.text());
-    return { items, page: safePage, hasMore: items.length === 10 };
+    return { items, page: safePage, hasMore: items.length === 10, source: "fallback" };
   } catch {
-    return { items: [], page: safePage, hasMore: false };
+    return { items: [], page: safePage, hasMore: false, source: "fallback" };
   }
+}
+
+function parseEnv(contents) {
+  for (const line of String(contents || "").split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (!match || !match[2]) continue;
+    process.env[match[1]] ||= match[2].replace(/^['"]|['"]$/g, "");
+  }
+}
+async function loadLocalEnvironment() {
+  try { parseEnv(await fs.readFile(path.join(__dirname, ".env"), "utf8")); } catch { /* .env is optional */ }
+}
+function stripMarkup(value = "") { return String(value).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim(); }
+async function searchWithTavily(query, page = 0) {
+  const key = process.env.TAVILY_API_KEY;
+  if (!key) return null;
+  const value = String(query || "").trim().slice(0, 220);
+  if (!value) return { items: [], page: 0, hasMore: false, source: "tavily" };
+  try {
+    const response = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_key: key, query: value, search_depth: "basic", max_results: 10, include_answer: false, include_images: false, include_raw_content: false, topic: "general" }),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json();
+    const items = (payload?.results || []).map((item) => ({ title: stripMarkup(item.title), url: String(item.url || ""), description: stripMarkup(item.content || item.raw_content || "") })).filter((item) => /^https?:\/\//i.test(item.url) && item.title).slice(0, 10);
+    return { items, page: Number(page) || 0, hasMore: false, source: "tavily" };
+  } catch { return null; }
+}
+async function searchBoralances(query, page = 0) {
+  const tavily = await searchWithTavily(query, page);
+  return tavily?.items?.length ? tavily : searchTheWeb(query, page);
 }
 
 function vaultPath() { return path.join(app.getPath("userData"), "boralances-vault.json"); }
@@ -119,7 +155,7 @@ async function ensureVault() {
         version: 1,
         note: String(parsed?.note || "").slice(0, 100000),
         collections: Array.isArray(parsed?.collections) ? parsed.collections.filter((item) => /^https?:\/\//i.test(item?.url)).slice(0, 100) : [],
-        settings: parsed?.settings?.themeVersion === 2 ? { ...DEFAULT_SETTINGS, ...parsed.settings } : { ...DEFAULT_SETTINGS },
+        settings: parsed?.settings?.themeVersion === 3 ? { ...DEFAULT_SETTINGS, ...parsed.settings } : { ...DEFAULT_SETTINGS },
         updatedAt: Number(parsed?.updatedAt || 0),
       };
     } catch {
@@ -362,18 +398,19 @@ ipcMain.handle("browser:get-state", () => serializeTabs());
 ipcMain.handle("browser:set-drawer", (_event, open) => { drawerOpen = Boolean(open); layoutActiveTab(); return drawerOpen; });
 ipcMain.handle("browser:search-web", (event, query, page) => {
   if (!event.sender.getURL().startsWith(SEARCH_URL)) return [];
-  return searchTheWeb(query, page);
+  return searchBoralances(query, page);
 });
 ipcMain.handle("browser:get-vault", async () => { await ensureVault(); return vaultPayload(); });
 ipcMain.handle("browser:save-settings", async (_event, settings) => {
   await ensureVault();
   const candidate = settings || {};
   vault.settings = {
-    themeVersion: 2,
+    themeVersion: 3,
     glassBlur: Math.max(10, Math.min(48, Number(candidate.glassBlur) || DEFAULT_SETTINGS.glassBlur)),
     liquidSpeed: Math.max(0.4, Math.min(1.8, Number(candidate.liquidSpeed) || DEFAULT_SETTINGS.liquidSpeed)),
     clockMode: candidate.clockMode === "utc" ? "utc" : "local",
-    preset: ["aurora", "moss", "ember", "stone"].includes(candidate.preset) ? candidate.preset : DEFAULT_SETTINGS.preset,
+    preset: ["mac", "sequoia", "sunset", "graphite"].includes(candidate.preset) ? candidate.preset : DEFAULT_SETTINGS.preset,
+    searchProvider: candidate.searchProvider === "google" ? "google" : "boralances",
   };
   return saveVault();
 });
@@ -414,7 +451,8 @@ ipcMain.handle("browser:pick-audio", async () => {
   return result.canceled || !result.filePaths[0] ? null : pathToFileURL(result.filePaths[0]).href;
 });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await loadLocalEnvironment();
   app.setName("BoralancesBrowser");
   setupNetworkProtection();
   createWindow();

@@ -1,5 +1,12 @@
 # BoralancesBrowser Electron Görevleri
 
+- [x] Tavily anahtarını yalnızca yerel `.env` dosyasında saklayıp kaynak kontrolünden hariç tutmak.
+- [x] Tavily sonuçlarını BoralancesSearch’e bağlamak ve kota/ağ hatasında yerleşik sonuç sağlayıcısına dönmek.
+- [x] Arama motoru seçimi için Boralances ve Google anahtarını eklemek.
+- [x] BoralancesBrowser kabinini macOS 26 esintili Liquid Glass yüzeylerine dönüştürmek.
+- [x] Gizli anahtarın kaynak kontrolüne eklenmediğini, Electron açılışını ve paketleme akışını doğrulamak.
+- [ ] Yetkili ücretsiz arama API sağlayıcılarının güncel ücretsiz kota ve kullanım koşullarını doğrulamak.
+- [ ] BoralancesSearch için en uygun sağlayıcıyı belirleyip anahtar edinme bağlantısını sunmak.
 - [x] Normal sorguları Google’ın özgün sonuç URL’sine yönlendirmek.
 - [x] Yeni sekme ve komut paleti aramalarını aynı Google yönlendirme akışıyla eşitlemek.
 - [x] Google içerik sayfasına müdahale etmeden BoralancesBrowser kabin markasını korumak.

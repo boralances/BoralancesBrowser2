@@ -11,6 +11,17 @@ pnpm install
 pnpm dev
 ```
 
+## BoralancesSearch sağlayıcısı
+
+BoralancesSearch varsayılan olarak Tavily’nin yetkili web sonuçlarını kullanır. Anahtar kaynak koda veya Git’e yazılmaz. Geliştirme makinesinde `.env.example` dosyasını `.env` olarak kopyalayıp kendi anahtarınızı girin.
+
+```powershell
+Copy-Item .env.example .env
+# .env içindeki TAVILY_API_KEY değerini kendi anahtarınızla değiştirin.
+```
+
+Tavily kotası veya ağ erişimi kullanılamazsa uygulama otomatik olarak yerleşik geri dönüş sonuçlarına geçer. Üst çubuktaki **Atlas / Google** anahtarı, sonraki sorgunun BoralancesSearch’te mi yoksa özgün Google sonuç sayfasında mı açılacağını değiştirir.
+
 Linux AppImage paketi üretmek için aşağıdaki komutu kullanın.
 
 ```bash
@@ -35,7 +46,7 @@ pnpm package:win
 | Gezinme | Adres çubuğu, arama sorguları, geri/ileri, yenile ve ana sayfa. |
 | Güvenlik sınırı | `contextIsolation`, sandbox ve Node entegrasyonunun devre dışı bırakılması. |
 | Ad-blocker | Reklam ve izleyici isteklerini tarayıcı oturumu düzeyinde engelleyen yerleşik ağ filtreleri. |
-| BoralancesBrowser kabini | Liquid Glass X arayüzü, komut paleti, not alanı, güncel İstanbul hava kartı, tarih/saat, hızlı başlat ve canlı telemetri. |
+| BoralancesBrowser kabini | macOS 26 esintili Liquid Glass arayüzü, komut paleti, not alanı, güncel İstanbul hava kartı, tarih/saat, hızlı başlat ve canlı telemetri. |
 | Audio player | Kullanıcının seçtiği yerel MP3, WAV, M4A, AAC, OGG veya FLAC dosyaları için oynatma, duraklatma, zaman çizgisi ve ses kontrolü. |
 
 ## Kısayollar

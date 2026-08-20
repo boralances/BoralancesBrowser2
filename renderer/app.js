@@ -10,12 +10,12 @@ const defaults = [
   { label: "Notion", url: "https://www.notion.so", mark: "N", tone: "light" },
   { label: "MDN", url: "https://developer.mozilla.org", mark: "M", tone: "dark" },
 ];
-const state = { activeId: null, tabs: [], blocked: 0, protectionMode: "Başlatılıyor", liquidSpeed: .8, timeZone: "local", vault: { note: "", collections: [], settings: { themeVersion: 2, glassBlur: 26, liquidSpeed: .8, clockMode: "local", preset: "aurora" }, updatedAt: 0 } };
+const state = { activeId: null, tabs: [], blocked: 0, protectionMode: "Başlatılıyor", liquidSpeed: .65, timeZone: "local", vault: { note: "", collections: [], settings: { themeVersion: 3, glassBlur: 28, liquidSpeed: .65, clockMode: "local", preset: "mac", searchProvider: "boralances" }, updatedAt: 0 } };
 const presets = {
-  aurora: ["#c9f773", "201,247,115", "#8de1a3", "#ff9b73"],
-  moss: ["#90cfa8", "144,207,168", "#4f9b7f", "#e7d68a"],
-  ember: ["#ffc178", "255,193,120", "#f08f5d", "#e86b74"],
-  stone: ["#c9d2c3", "201,210,195", "#778070", "#b0a68c"],
+  mac: ["#9AB5FF", "154,181,255", "#9EE8E5", "#FFB1CF"],
+  sequoia: ["#91DBB6", "145,219,182", "#B9DF8C", "#83AFA5"],
+  sunset: ["#FFC492", "255,196,146", "#FF9E9E", "#D8B9FF"],
+  graphite: ["#D0D7E4", "208,215,228", "#A6B1C9", "#8992A8"],
 };
 let initialized = false;
 let unsubscribeState = () => {};
@@ -117,17 +117,20 @@ function updateClock() {
   $("#date").textContent = `${state.timeZone === "utc" ? "UTC · " : "Yerel · "}${new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long", timeZone: zone }).format(now)}`;
 }
 function applySettings(settings, persist = false) {
-  const next = { themeVersion: 2, glassBlur: 26, liquidSpeed: .8, clockMode: "local", preset: "aurora", ...(settings || {}) };
-  next.glassBlur = Math.max(10, Math.min(48, Number(next.glassBlur) || 26));
-  next.liquidSpeed = Math.max(.4, Math.min(1.8, Number(next.liquidSpeed) || .8));
+  const next = { themeVersion: 3, glassBlur: 28, liquidSpeed: .65, clockMode: "local", preset: "mac", searchProvider: "boralances", ...(settings || {}) };
+  next.glassBlur = Math.max(10, Math.min(48, Number(next.glassBlur) || 28));
+  next.liquidSpeed = Math.max(.4, Math.min(1.8, Number(next.liquidSpeed) || .65));
   next.clockMode = next.clockMode === "utc" ? "utc" : "local";
-  if (!presets[next.preset]) next.preset = "aurora";
+  if (!presets[next.preset]) next.preset = "mac";
+  next.searchProvider = next.searchProvider === "google" ? "google" : "boralances";
   state.vault.settings = next; state.liquidSpeed = next.liquidSpeed; state.timeZone = next.clockMode;
   const [cyan, rgb, indigo, magenta] = presets[next.preset]; const root = document.documentElement.style;
   root.setProperty("--glass-blur", `${next.glassBlur}px`); root.setProperty("--cyan", cyan); root.setProperty("--cyan-rgb", rgb); root.setProperty("--indigo", indigo); root.setProperty("--magenta", magenta);
   $("#blurRange").value = String(next.glassBlur); $("#blurValue").textContent = `${next.glassBlur}px`;
   $("#speedRange").value = String(next.liquidSpeed); $("#speedValue").textContent = `${next.liquidSpeed.toFixed(1)}×`;
   $$("#presets button").forEach((button) => button.classList.toggle("active", button.dataset.preset === next.preset));
+  $("#searchProviderToggle").classList.toggle("google", next.searchProvider === "google");
+  $("#searchProviderToggle span:last-child").textContent = next.searchProvider === "google" ? "Google" : "Atlas";
   updateClock();
   if (persist) void invoke("saveSettings", next).then(updateVault);
 }
@@ -280,7 +283,7 @@ function setupCanvas() {
     if (canvas.width !== width * dpr || canvas.height !== height * dpr) { canvas.width = width * dpr; canvas.height = height * dpr; context.setTransform(dpr, 0, 0, dpr, 0, 0); }
     context.clearRect(0, 0, width, height); context.globalCompositeOperation = "lighter";
     const clock = frame * 0.004 * state.liquidSpeed; const cyan = getComputedStyle(document.documentElement).getPropertyValue("--cyan-rgb").trim();
-    const orbs = [{ x: width * (.16 + Math.sin(clock) * .08), y: height * (.19 + Math.cos(clock * .9) * .06), radius: Math.max(width, height) * .31, color: "100,93,255" }, { x: width * (.83 + Math.cos(clock * .7) * .08), y: height * (.29 + Math.sin(clock * 1.1) * .08), radius: Math.max(width, height) * .25, color: cyan }, { x: width * (.56 + (pointer.x - .5) * .1), y: height * (.82 + (pointer.y - .5) * .1), radius: Math.max(width, height) * .22, color: "232,72,207" }];
+    const orbs = [{ x: width * (.16 + Math.sin(clock) * .08), y: height * (.19 + Math.cos(clock * .9) * .06), radius: Math.max(width, height) * .31, color: "159,184,255" }, { x: width * (.83 + Math.cos(clock * .7) * .08), y: height * (.29 + Math.sin(clock * 1.1) * .08), radius: Math.max(width, height) * .25, color: cyan }, { x: width * (.56 + (pointer.x - .5) * .1), y: height * (.82 + (pointer.y - .5) * .1), radius: Math.max(width, height) * .22, color: "255,178,207" }];
     for (const orb of orbs) { const gradient = context.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, orb.radius); gradient.addColorStop(0, `rgba(${orb.color},.15)`); gradient.addColorStop(.48, `rgba(${orb.color},.045)`); gradient.addColorStop(1, `rgba(${orb.color},0)`); context.fillStyle = gradient; context.beginPath(); context.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2); context.fill(); }
     context.globalCompositeOperation = "source-over"; frame += 1; requestAnimationFrame(draw);
   }
@@ -304,6 +307,7 @@ function bindUI() {
   $("#reopenTab").addEventListener("click", () => void invoke("reopenTab").then((result) => { if (!result) toast("Geri açılacak sekme yok"); }));
   $("#back").addEventListener("click", () => void invoke("back")); $("#forward").addEventListener("click", () => void invoke("forward")); $("#reload").addEventListener("click", () => void invoke("reload")); $("#home").addEventListener("click", () => void invoke("home")); $("#exploreButton").addEventListener("click", () => void invoke("home"));
   $("#voice").addEventListener("click", startVoiceSearch); $("#notesButton").addEventListener("click", () => toggleDrawer("noteDrawer")); $("#customize").addEventListener("click", () => toggleDrawer("customizeDrawer")); $("#newWorkspace").addEventListener("click", addWorkspace); $("#collections").addEventListener("click", () => openDrawer("collectionsDrawer")); $("#privacy").addEventListener("click", () => openDrawer("protectionDrawer")); $("#shieldSettings").addEventListener("click", () => openDrawer("protectionDrawer"));
+  $("#searchProviderToggle").addEventListener("click", () => { const searchProvider = state.vault.settings.searchProvider === "google" ? "boralances" : "google"; applySettings({ ...state.vault.settings, searchProvider }, true); toast(searchProvider === "google" ? "Google modu açık" : "BoralancesSearch açık", searchProvider === "google" ? "Sonraki sorgu Google’da açılacak." : "Tavily sonuçları, hata halinde yerleşik sonuçlar kullanılacak."); });
   $("#refreshProtection").addEventListener("click", () => void invoke("getProtection").then(renderProtection)); $("#refreshWeather").addEventListener("click", () => void loadWeather());
   $("#clockToggle").addEventListener("click", () => { applySettings({ ...state.vault.settings, clockMode: state.timeZone === "local" ? "utc" : "local" }, true); toast("Saat dilimi değişti", state.timeZone === "utc" ? "UTC görünümü açık." : "Yerel saat görünümü açık."); });
   $$("[data-close]").forEach((button) => button.addEventListener("click", () => closeOverlays()));
