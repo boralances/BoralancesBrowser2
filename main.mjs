@@ -58,9 +58,7 @@ function safeTitle(value) {
 }
 
 function buildSearchUrl(query) {
-  const target = new URL(SEARCH_URL);
-  target.searchParams.set("q", String(query || "").trim());
-  return target.href;
+  return `https://www.google.com/search?q=${encodeURIComponent(String(query || "").trim())}`;
 }
 
 function normalizeLocation(input) {

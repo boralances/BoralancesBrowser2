@@ -17,7 +17,7 @@
     const params=new URLSearchParams(location.search);let query=params.get('q')||'',page=Math.max(0,Number(params.get('p'))||0);
     const input=document.querySelector('#query'),meta=document.querySelector('#meta'),results=document.querySelector('#results'),pages=document.querySelector('#pages');input.value=query;
     const escape=value=>{const e=document.createElement('span');e.textContent=value||'';return e.innerHTML};
-    const go=(q,p=0)=>location.assign(`./search.html?q=${encodeURIComponent(q)}&p=${p}`);
+    const go=q=>location.assign(`https://www.google.com/search?q=${encodeURIComponent(q)}`);
     const highlight=text=>{const safe=escape(text);const words=query.trim().split(/\s+/).filter(Boolean).slice(0,5).map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));return words.length?safe.replace(new RegExp(`(${words.join('|')})`,'gi'),'<mark>$1</mark>'):safe};
     document.querySelector('#searchForm').addEventListener('submit',event=>{event.preventDefault();if(input.value.trim())go(input.value.trim())});
     document.querySelector('#copyQuery').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(query);meta.innerHTML='<b>Sorgu kopyalandı.</b> Panodan dilediğin yerde kullanabilirsin.'}catch{meta.innerHTML='<b>Kopyalama izni yok.</b> Arama alanından sorguyu seçebilirsin.'}});

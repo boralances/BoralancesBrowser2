@@ -1,5 +1,8 @@
 # BoralancesBrowser Electron Görevleri
 
+- [x] Normal sorguları Google’ın özgün sonuç URL’sine yönlendirmek.
+- [x] Yeni sekme ve komut paleti aramalarını aynı Google yönlendirme akışıyla eşitlemek.
+- [x] Google içerik sayfasına müdahale etmeden BoralancesBrowser kabin markasını korumak.
 - [x] Varsayılan Google yönlendirmesini kaldırıp BoralancesSearch’ün bağımsız arama sonuç akışını etkinleştirmek.
 - [x] BoralancesBrowser logosunu yeni özgün işaretle değiştirmek.
 - [x] Üstte görünen bağlantı/kimlik alanını Boralances ağ kimliğine dönüştürmek.
